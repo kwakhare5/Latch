@@ -56,7 +56,7 @@ export default function LedgerPage() {
             Ledger
           </h1>
           <p className="mt-1 text-[15px] text-[#666666]">
-            Permanent Postgres history. Opening this page makes <strong>0</strong> provider calls.
+            Permanent history. <strong>0</strong> provider calls on load.
           </p>
         </div>
         <span className="rounded-full bg-[#f5f5f5] px-4 py-1.5 text-[13px] font-semibold text-[#525252] tabular-nums">
@@ -97,7 +97,7 @@ export default function LedgerPage() {
             {actions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-[#737373]">
-                  No Actions yet. Book a table or run a fault demo.
+                  No records yet. Book a table or run Fault Lab.
                 </td>
               </tr>
             ) : (

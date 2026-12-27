@@ -88,29 +88,29 @@ export default function BookPage() {
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[36px] font-extrabold tracking-[-0.04em] text-[#0d0d0d] sm:text-[44px]">
-            Book a table
+            Book
           </h1>
           <p className="mt-1 text-[15px] text-[#666666]">
-            Signed in as <span className="font-mono text-[13px] text-[#0d0d0d]">{userId}</span>
+            As <span className="font-mono text-[13px] text-[#0d0d0d]">{userId}</span>
           </p>
         </div>
         <Link
           href="/ledger"
           className="rounded-full border border-[#e5e5e5] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5]"
         >
-          View Ledger &rarr;
+          Ledger &rarr;
         </Link>
       </div>
 
       {booking && booking.status === "confirmed" && (
         <AlertBanner level="confirmed">
           <strong>&#10003; Confirmed</strong>
-          {deduplicated && " · Duplicate blocked. Showing your first booking."}
-          {" · Order ID: "}
+          {deduplicated && " · Duplicate blocked."}
+          {" · "}
           <span className="font-mono text-[12px]">{booking.vendor_order_id || "n/a"}</span>
           {" · "}
           <Link href="/ledger" className="underline">
-            View in Ledger
+            Ledger
           </Link>
         </AlertBanner>
       )}

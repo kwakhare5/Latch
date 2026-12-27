@@ -28,7 +28,7 @@ export default function LandingPage() {
         <div className="animate-fade-up mx-auto max-w-[820px]">
           <span className="mb-7 inline-flex items-center gap-2 rounded-full bg-[#f5f5f5] px-4 py-1.5 text-[13px] font-semibold text-[#525252]">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-            Built for Swiggy Dineout MCP
+            Swiggy Dineout MCP
           </span>
 
           <h1 className="mb-6 text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-[#0d0d0d] sm:text-[68px] lg:text-[76px]">
@@ -37,9 +37,8 @@ export default function LandingPage() {
             Never twice.
           </h1>
 
-          <p className="mx-auto mb-9 max-w-[560px] text-[17px] leading-[1.55] text-[#666666] sm:text-[19px]">
-            MCP agents double-book and lose receipts. Latch puts an exactly-once
-            Guard, permanent Ledger, and automatic Settler in front of every call.
+          <p className="mx-auto mb-9 max-w-[500px] text-[17px] leading-[1.55] text-[#666666] sm:text-[19px]">
+            AI agents double-book and drop receipts. Latch stops both.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -47,13 +46,13 @@ export default function LandingPage() {
               href="/book"
               className="inline-flex h-12 items-center justify-center rounded-full bg-[#0d0d0d] px-7 text-[15px] font-semibold text-white transition hover:bg-[#262626]"
             >
-              Try demo for free
+              Try demo
             </Link>
             <Link
               href="/proof"
               className="inline-flex h-12 items-center justify-center rounded-full border border-[#e5e5e5] bg-white px-7 text-[15px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5]"
             >
-              Run fault lab &rarr;
+              Break it &rarr;
             </Link>
           </div>
         </div>
@@ -93,8 +92,7 @@ export default function LandingPage() {
               </div>
             </div>
             <p className="mt-5 text-[14px] leading-relaxed text-[#666666]">
-              Writes <span className="font-mono text-[12px] text-[#0d0d0d]">pending</span>{" "}
-              to Postgres before calling the provider.
+              Writes first. Blocks duplicates.
             </p>
           </div>
 
@@ -130,7 +128,7 @@ export default function LandingPage() {
               </div>
             </div>
             <p className="mt-5 text-[14px] leading-relaxed text-[#a3a3a3]">
-              Every attempt saved forever. Opening the Ledger makes zero provider calls.
+              Every attempt saved. Zero calls on load.
             </p>
           </div>
 
@@ -160,8 +158,7 @@ export default function LandingPage() {
               </div>
             </div>
             <p className="mt-5 text-[14px] leading-relaxed text-[#666666]">
-              Status-only checks settle timeouts automatically and honor{" "}
-              <span className="font-mono text-[12px] text-[#0d0d0d]">Retry-After</span>.
+              Settles timeouts by status. Never retries blindly.
             </p>
           </div>
         </div>
@@ -173,7 +170,7 @@ export default function LandingPage() {
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-[#737373]">
-                Live Postgres Proof
+                Live Proof
               </div>
               <h2 className="text-[32px] font-extrabold tracking-[-0.035em] text-[#0d0d0d] sm:text-[40px]">
                 Real numbers. Zero mocks.
@@ -181,8 +178,8 @@ export default function LandingPage() {
             </div>
             <p className="text-[14px] text-[#666666]">
               {offline
-                ? "Start FastAPI on port 8000 to stream live metrics."
-                : "Queried directly from your local actions table."}
+                ? "Backend offline."
+                : "Straight from Postgres."}
             </p>
           </div>
 
@@ -199,10 +196,10 @@ export default function LandingPage() {
       <section className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8">
         <div className="mb-10 text-center">
           <h2 className="text-[32px] font-extrabold tracking-[-0.035em] text-[#0d0d0d] sm:text-[42px]">
-            One gate. Every booking.
+            One gate. Every call.
           </h2>
-          <p className="mx-auto mt-3 max-w-[520px] text-[16px] text-[#666666]">
-            Manual buttons and AI chat route through the exact same Guard boundary.
+          <p className="mx-auto mt-3 max-w-[460px] text-[16px] text-[#666666]">
+            Web and AI chat hit the same Guard.
           </p>
         </div>
 
@@ -260,24 +257,23 @@ export default function LandingPage() {
         {/* Bottom CTA */}
         <div className="mt-16 rounded-[32px] bg-[#0d0d0d] px-6 py-16 text-center text-white sm:px-12">
           <h2 className="text-[32px] font-extrabold tracking-[-0.04em] sm:text-[48px]">
-            Try breaking it yourself.
+            Try breaking it.
           </h2>
-          <p className="mx-auto mt-3 max-w-[460px] text-[16px] text-[#a3a3a3]">
-            Fire double-taps, timeouts, and crashes against the local Stub adapter. Zero
-            money spent.
+          <p className="mx-auto mt-3 max-w-[420px] text-[16px] text-[#a3a3a3]">
+            Double-taps, timeouts, crashes. Zero money spent.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
               href="/proof"
               className="inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-[#0d0d0d] transition hover:bg-[#e5e5e5]"
             >
-              Open Fault Lab
+              Fault Lab
             </Link>
             <Link
               href="/ledger"
               className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 px-7 text-[15px] font-semibold text-white transition hover:bg-white/10"
             >
-              View Ledger
+              Ledger
             </Link>
           </div>
         </div>

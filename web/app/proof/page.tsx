@@ -69,11 +69,10 @@ export default function ProofPage() {
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[36px] font-extrabold tracking-[-0.04em] text-[#0d0d0d] sm:text-[44px]">
-            Proof &amp; Demo
+            Proof
           </h1>
           <p className="mt-1 text-[15px] text-[#666666]">
-            Live SQL metrics from <span className="font-mono text-[13px] text-[#0d0d0d]">actions</span>.
-            Fault demos always run on Stub Mode.
+            Live Postgres metrics. Fault demos run in Stub Mode only.
           </p>
         </div>
         <div className="inline-flex rounded-full bg-[#f5f5f5] p-1">
@@ -119,7 +118,7 @@ export default function ProofPage() {
       <section className="grid gap-4 tabular-nums sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           variant="muted"
-          label="Calls / confirmed (this session)"
+          label="Calls / confirmed"
           value={
             data?.calls_per_confirmed != null
               ? data.calls_per_confirmed.toFixed(2)
@@ -129,24 +128,24 @@ export default function ProofPage() {
         />
         <StatCard
           variant="muted"
-          label="Duplicates blocked (this session)"
+          label="Duplicates blocked"
           value={data?.session_stats.duplicates_blocked ?? 0}
         />
         <StatCard
           variant="muted"
-          label="Confirmed (SQL)"
+          label="Confirmed"
           value={metrics?.confirmed ?? "—"}
           valueClassName="text-emerald-700"
         />
         <StatCard
           variant="muted"
-          label="Unknown rate (SQL)"
+          label="Unknown rate"
           value={formatPercent(metrics?.unknown_rate, Boolean(metrics))}
           subtext={`${metrics?.unknown ?? 0} unknown / ${metrics?.total_actions ?? 0} total`}
         />
         <StatCard
           variant="muted"
-          label="Median settle time (SQL)"
+          label="Median settle"
           value={
             metrics?.median_settle_seconds != null
               ? `${metrics.median_settle_seconds}s`
@@ -155,7 +154,7 @@ export default function ProofPage() {
         />
         <StatCard
           variant="muted"
-          label="Needs human (SQL)"
+          label="Needs human"
           value={metrics?.needs_human ?? "—"}
           subtext={`${metrics?.failed ?? 0} failed · ${metrics?.pending ?? 0} pending`}
         />
@@ -166,7 +165,7 @@ export default function ProofPage() {
           Fault Lab
         </h2>
         <p className="mt-1 mb-6 text-[14px] text-[#666666]">
-          Each click uses a fresh slot. Run any test as many times as you like.
+          Fresh slot every click. Run as often as you want.
         </p>
         <div className="grid gap-4 md:grid-cols-3">
           <article className="flex flex-col justify-between gap-6 rounded-3xl border border-[#1f1f1f] bg-[#0d0d0d] p-7 text-white">
@@ -174,8 +173,7 @@ export default function ProofPage() {
               <span className="font-mono text-[12px] font-bold text-[#a3a3a3]">01</span>
               <h3 className="mt-2 text-[19px] font-bold">Double-Tap</h3>
               <p className="mt-2 text-[14px] text-[#a3a3a3]">
-                Fires 2 concurrent calls for the same intent. Expect 1 booking call and 1
-                duplicate blocked.
+                Two taps, one intent. Expect 1 call, 1 blocked.
               </p>
             </div>
             <button
@@ -192,10 +190,10 @@ export default function ProofPage() {
             <div>
               <span className="font-mono text-[12px] font-bold text-[#737373]">02</span>
               <h3 className="mt-2 text-[19px] font-bold text-[#0d0d0d]">
-                Timeout (with orderId)
+                Timeout
               </h3>
               <p className="mt-2 text-[14px] text-[#666666]">
-                Drops the response after creation. Saves <span className="font-mono text-[12px]">unknown</span> with 0 retries.
+                Drops the reply. Saves <span className="font-mono text-[12px]">unknown</span>, 0 retries.
               </p>
             </div>
             <button
@@ -211,9 +209,9 @@ export default function ProofPage() {
           <article className="flex flex-col justify-between gap-6 rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-7">
             <div>
               <span className="font-mono text-[12px] font-bold text-[#737373]">03</span>
-              <h3 className="mt-2 text-[19px] font-bold text-[#0d0d0d]">Crash Recovery</h3>
+              <h3 className="mt-2 text-[19px] font-bold text-[#0d0d0d]">Crash</h3>
               <p className="mt-2 text-[14px] text-[#666666]">
-                Commits <span className="font-mono text-[12px]">pending</span> then runs boot recovery. Marks <span className="font-mono text-[12px]">needs_human</span> with 0 calls.
+                Leftover <span className="font-mono text-[12px]">pending</span> becomes <span className="font-mono text-[12px]">needs_human</span>, 0 calls.
               </p>
             </div>
             <button
