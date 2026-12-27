@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Booking History (Ledger)</h1>
+  <p class="muted">Read directly from Postgres. Opening this page makes <strong>0</strong> provider calls.</p>
+
+  {% if flash_message %}
+    <div class="banner {{ flash_level or 'unknown' }}" role="status">{{ flash_message }}</div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Adapter</th>
+          <th>Order / Key</th>
+          <th>Checks</th>
+          <th>Notes</th>
+          <th>Updated</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if actions %}
+          {% for a in actions %}
+            <tr>
+              <td>
+                {% if a.status == 'confirmed' %}
+                  <span class="status-badge status-confirmed">&#10003; confirmed</span>
+                {% elif a.status == 'unknown' %}
+                  <span class="status-badge status-unknown">unknown</span>
+                {% elif a.status == 'pending' %}
+                  <span class="status-badge status-pending">pending</span>
+                {% else %}
+                  <span class="status-badge status-failed">{{ a.status }}</span>
+                {% endif %}
+                {% if a.needs_human %}
+                  <div class="muted" style="color:var(--unknown);margin-top:4px;">needs_human</div>
+                {% endif %}
+              </td>
+              <td>{{ a.adapter }}</td>
+              <td>
+                {% if a.vendor_order_id %}
+                  <div class="mono">{{ a.vendor_order_id }}</div>
+                {% else %}
+                  <div class="muted">no orderId</div>
+                {% endif %}
+                <div class="mono muted">{{ a.idempotency_key }}</div>
+              </td>
+              <td>{{ a.check_count }} / 7</td>
+              <td>
+                {% if a.status == 'unknown' %}
+                  <div>Checking with Swiggy—do not book again.</div>
+                {% endif %}
+                {% if a.needs_human %}
+                  <div class="muted">Check the Swiggy app or call <span class="mono">080-67466729</span>.</div>
+                {% endif %}
+                {% if a.failure_reason %}
+                  <div class="muted">{{ a.failure_reason }}</div>
+                {% endif %}
+                {% if a.amount_inr %}
+                  <div class="muted">&#8377;{{ a.amount_inr }}</div>
+                {% endif %}
+              </td>
+              <td class="mono muted">{{ a.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+              <td>
+                {% if a.status == 'unknown' and a.vendor_order_id and a.check_count < 7 %}
+                  <form method="post" action="/ledger/{{ a.id }}/check">
+                    <button type="submit">Check Status</button>
+                  </form>
+                {% elif a.status == 'unknown' and not a.vendor_order_id %}
+                  <span class="muted">No order ID</span>
+                {% elif a.status == 'unknown' and a.check_count >= 7 %}
+                  <span class="muted">Max checks reached</span>
+                {% else %}
+                  <span class="muted">&mdash;</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="muted">No Actions recorded yet. Book a table or run a demo on Proof &amp; Demo.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

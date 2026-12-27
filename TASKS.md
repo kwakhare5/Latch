@@ -30,10 +30,10 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 ## Phase 3 — Working 3-View Web App & Settler (Stub Mode)
 **Goal:** Complete offline-working website on `localhost:8000` using `demo_user` (zero login wall in `stub` mode).
 
-- [ ] **Task 3.1:** Build `app/settler.py` (in-process backoff `10s → 30s → 1m → 2m`, max 7 checks, `429 Retry-After` handling, `needs_human` flagging, manual Check Status handler).
+- [x] **Task 3.1:** Build `app/settler.py` (in-process backoff `10s → 30s → 1m → 2m`, max 7 checks, `429 Retry-After` handling, `needs_human` flagging, manual Check Status handler).
   - _Verification:_ Stub `unknown` rows with `orderId` settle cleanly without calling `place_booking`.
-- [ ] **Task 3.2:** Update `app/main.py` and add `app/templates/` for the 3 plain HTML/CSS views: View 1 (Manual Book with `demo_user` in `stub` mode), View 2 (Ledger — 0 provider calls on load), and View 3 (Proof & Demo with `Stub Demo` / `Real Dineout` toggle and 3 demo buttons locked to `StubAdapter`).
-  - _Verification:_ All 3 views load cleanly on `localhost:8000`; all 3 demo buttons pass on `StubAdapter`.
+- [x] **Task 3.2:** Update `app/main.py` and add `app/templates/` for the 3 plain HTML/CSS views: View 1 (Manual Book with `demo_user` in `stub` mode), View 2 (Ledger — 0 provider calls on load), and View 3 (Proof & Demo with `Stub Demo` / `Real Dineout` toggle and 3 demo buttons locked to `StubAdapter`).
+  - _Verification:_ `pytest -v` passes (`13 passed in 3.41s`); all 3 views return `200`, `/ledger` makes 0 provider calls on load, and all 3 demo buttons pass repeatedly on `StubAdapter`.
 
 ---
 

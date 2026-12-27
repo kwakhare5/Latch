@@ -296,6 +296,46 @@ def recover_pending_actions(database_url: str, *, user_id: str | None = None) ->
             return count
 
 
+def list_settler_candidates(
+    database_url: str,
+    *,
+    adapter: str | None = None,
+    user_id: str | None = None,
+    max_checks: int = 7,
+    limit: int = 50,
+) -> list[ActionRecord]:
+    """Return `unknown` rows eligible for automated read-only status checks."""
+    conditions = [
+        "status = 'unknown'",
+        "needs_human = false",
+        "vendor_order_id IS NOT NULL",
+        "check_count < %s",
+    ]
+    params: list[Any] = [max_checks]
+    if adapter is not None:
+        conditions.append("adapter = %s")
+        params.append(adapter)
+    if user_id is not None:
+        conditions.append("user_id = %s")
+        params.append(user_id)
+    params.append(limit)
+
+    where = " AND ".join(conditions)
+    with psycopg.connect(database_url, row_factory=dict_row) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"""
+                SELECT *
+                FROM actions
+                WHERE {where}
+                ORDER BY updated_at ASC
+                LIMIT %s
+                """,
+                params,
+            )
+            return [_row_to_action(row) for row in cur.fetchall()]
+
+
 def get_proof_metrics(
     database_url: str,
     *,
@@ -324,7 +364,15 @@ def get_proof_metrics(
                         COUNT(*) FILTER (WHERE status = 'unknown')::numeric
                         / NULLIF(COUNT(*), 0),
                         4
-                    ) AS unknown_rate
+                    ) AS unknown_rate,
+                    ROUND(
+                        (
+                            percentile_cont(0.5) WITHIN GROUP (
+                                ORDER BY EXTRACT(EPOCH FROM (updated_at - created_at))
+                            ) FILTER (WHERE status IN ('confirmed', 'failed'))
+                        )::numeric,
+                        2
+                    ) AS median_settle_seconds
                 FROM actions
                 {where}
                 """,
@@ -332,4 +380,19 @@ def get_proof_metrics(
             )
             row = cur.fetchone()
             assert row is not None
-            return dict(row)
+            metrics = dict(row)
+
+            cur.execute(
+                f"""
+                SELECT tool_name, COUNT(*)::int AS count
+                FROM actions
+                {where} AND status = 'failed'
+                GROUP BY tool_name
+                ORDER BY count DESC, tool_name ASC
+                """,
+                params,
+            )
+            metrics["failures_by_tool"] = {
+                r["tool_name"]: r["count"] for r in cur.fetchall()
+            }
+            return metrics

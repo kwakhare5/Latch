@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title }} — Latch</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">
+          <span>Latch</span>
+          <span class="mode-pill {% if adapter_mode == 'dineout' %}live{% endif %}">
+            {% if adapter_mode == 'stub' %}Stub Mode{% else %}Live Mode{% endif %}
+          </span>
+        </a>
+        <nav class="main-nav" aria-label="Primary">
+          <a href="/" class="{% if active_tab == 'book' %}active{% endif %}">Book</a>
+          <a href="/ledger" class="{% if active_tab == 'ledger' %}active{% endif %}">Ledger</a>
+          <a href="/proof" class="{% if active_tab == 'proof' %}active{% endif %}">Proof &amp; Demo</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+  </body>
+</html>

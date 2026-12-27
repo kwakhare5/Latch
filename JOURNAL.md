@@ -23,3 +23,8 @@ Chronological record of meaningful engineering changes and verification evidence
 - **Problem:** Needed the provider-neutral adapter contract, in-process stub, sync Postgres Ledger layer, free-booking Guard, and automated proof tests before building the UI/Settler.
 - **Change:** Updated `app/config.py` (strict `ADAPTER_MODE=stub|dineout`), added `app/adapters/base.py`, `app/adapters/stub.py`, `app/db.py`, `app/guard.py`, and `tests/test_guard_proof.py`. Wrote Phase 2 spec and tickets under `.scratch/phase-2-core-guard/`.
 - **Proof:** `python -m pytest tests/test_guard_proof.py -v` → `9 passed in 0.57s` against running `latch-postgres` (note: bare `pytest` missed `cwd` on `sys.path`).
+
+## 2026-12-27 — Phase 3 complete: Settler, 3-view web app & repeatable Stub demos
+- **Problem:** Needed automatic `unknown` recovery, the 3 plain HTML/CSS views, SQL + session proof metrics, and repeatable Stub-locked fault demos without changing `schema.sql`.
+- **Change:** Added `app/settler.py`, extended `app/db.py` (`list_settler_candidates`, `median_settle_seconds`, `failures_by_tool`), replaced `app/main.py` with FastAPI `lifespan` (boot recovery + Settler loop + shared `StubAdapter`) and PRG routes (`/`, `/ledger`, `/proof`), added `app/templates/` + `app/static/styles.css`, `pytest.ini`, and `tests/test_settler_and_web.py`.
+- **Proof:** `pytest -v` → `13 passed in 3.41s` (T1–T4, T8, T9 + Settler backoff/Retry-After/3-error `needs_human` + extended metrics + all 3 views + manual Check Status + 3 repeatable demo buttons).

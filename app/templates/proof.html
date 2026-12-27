@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Proof &amp; Demo</h1>
+  <p class="muted">SQL metrics computed directly from <span class="mono">actions</span>. Demo buttons always target the local Stub Adapter (zero real money).</p>
+
+  <div class="toggle-group" role="tablist" aria-label="Adapter metrics filter">
+    <a href="/proof?adapter=stub" class="{% if selected_adapter == 'stub' %}active{% endif %}">Stub Demo</a>
+    <a href="/proof?adapter=dineout" class="{% if selected_adapter == 'dineout' %}active{% endif %}">Real Dineout</a>
+  </div>
+
+  {% if demo_result %}
+    <div class="banner {{ demo_level or 'confirmed' }}" role="status">
+      <strong>{{ demo_title }}:</strong> {{ demo_result }}
+      &middot; <a href="/ledger">View in Ledger</a>
+    </div>
+  {% endif %}
+
+  <section class="grid" aria-label="Proof metrics">
+    <div class="metric-card">
+      <div class="muted">Booking calls / confirmed (this session)</div>
+      <div class="metric-value">
+        {% if calls_per_confirmed is not none %}
+          {{ "%.2f"|format(calls_per_confirmed) }}
+        {% else %}
+          &mdash;
+        {% endif %}
+      </div>
+      <div class="muted">{{ session_stats.booking_calls }} calls / {{ session_stats.confirmed_this_session }} confirmed</div>
+    </div>
+    <div class="metric-card">
+      <div class="muted">Duplicates blocked (this session)</div>
+      <div class="metric-value">{{ session_stats.duplicates_blocked }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="muted">Confirmed (SQL)</div>
+      <div class="metric-value" style="color:var(--confirmed);">{{ metrics.confirmed }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="muted">Unknown rate (SQL)</div>
+      <div class="metric-value" style="color:var(--unknown);">
+        {% if metrics.unknown_rate is not none %}
+          {{ "%.1f"|format(metrics.unknown_rate * 100) }}%
+        {% else %}
+          0.0%
+        {% endif %}
+      </div>
+      <div class="muted">{{ metrics.unknown }} unknown / {{ metrics.total_actions }} total</div>
+    </div>
+    <div class="metric-card">
+      <div class="muted">Median settle time (SQL)</div>
+      <div class="metric-value">
+        {% if metrics.median_settle_seconds is not none %}
+          {{ metrics.median_settle_seconds }}s
+        {% else %}
+          &mdash;
+        {% endif %}
+      </div>
+    </div>
+    <div class="metric-card">
+      <div class="muted">Needs human (SQL)</div>
+      <div class="metric-value" style="color:var(--unknown);">{{ metrics.needs_human }}</div>
+      <div class="muted">{{ metrics.failed }} failed &middot; {{ metrics.pending }} pending</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px;">
+    <h2>Failures by Tool (SQL)</h2>
+    {% if metrics.failures_by_tool %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>Failed Count</th></tr>
+          </thead>
+          <tbody>
+            {% for tool_name, count in metrics.failures_by_tool.items() %}
+              <tr>
+                <td class="mono">{{ tool_name }}</td>
+                <td>{{ count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No failed Actions recorded for <span class="mono">{{ selected_adapter }}</span>.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Demo Buttons (Stub Adapter Only)</h2>
+    <p class="muted">Each click uses a fresh unique slot so you can run every demo repeatedly.</p>
+    <div class="demo-actions">
+      <form method="post" action="/proof/demo/double-tap">
+        <button type="submit" class="primary">Fire Double-Tap</button>
+      </form>
+      <form method="post" action="/proof/demo/timeout">
+        <button type="submit">Fire Timeout</button>
+      </form>
+      <form method="post" action="/proof/demo/crash">
+        <button type="submit">Fire Crash Recovery</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

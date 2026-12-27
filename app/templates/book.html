@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Book a Table</h1>
+  <p class="muted">
+    Signed in as <span class="mono">{{ user_id }}</span>
+    {% if adapter_mode == 'dineout' %}
+      &middot; <a href="/auth/logout" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Log out</a>
+    {% endif %}
+  </p>
+
+  {% if adapter_mode == 'dineout' and not is_authenticated %}
+    <div class="card">
+      <h2>Connect Swiggy Dineout</h2>
+      <p>Live Mode requires your Swiggy OAuth session. Latch never falls back to Stub Mode.</p>
+      <a class="btn primary" href="/auth/login">Log in with Swiggy</a>
+    </div>
+  {% else %}
+    {% if flash_action %}
+      {% if flash_action.status == 'confirmed' %}
+        <div class="banner confirmed" role="status">
+          <strong>&#10003; Confirmed</strong>
+          {% if flash_deduplicated %}(duplicate tap blocked — existing booking returned){% endif %}
+          &middot; Order ID: <span class="mono">{{ flash_action.vendor_order_id or 'n/a' }}</span>
+          &middot; <a href="/ledger">View in Ledger</a>
+        </div>
+      {% elif flash_action.status in ('unknown', 'pending') %}
+        <div class="banner unknown" role="alert">
+          <strong>Checking with Swiggy—do not book again.</strong>
+          {% if flash_deduplicated %}(duplicate tap blocked){% endif %}
+          {% if flash_action.needs_human %}
+            Please check the Swiggy app or call <span class="mono">080-67466729</span>.
+          {% elif flash_action.vendor_order_id %}
+            Order ID: <span class="mono">{{ flash_action.vendor_order_id }}</span>.
+          {% endif %}
+          {% if flash_action.failure_reason %} {{ flash_action.failure_reason }}{% endif %}
+          &middot; <a href="/ledger">View in Ledger</a>
+        </div>
+      {% elif flash_action.status == 'failed' %}
+        <div class="banner failed" role="alert">
+          <strong>Booking failed.</strong>
+          {{ flash_action.failure_reason or 'The provider rejected the request.' }}
+          &middot; <a href="/ledger">View in Ledger</a>
+        </div>
+      {% endif %}
+    {% elif flash_error %}
+      <div class="banner failed" role="alert">{{ flash_error }}</div>
+    {% endif %}
+
+    <section class="card">
+      <h2>Find a Restaurant</h2>
+      <form class="form-row" method="get" action="/">
+        <label>
+          Area or venue
+          <input type="text" name="q" value="{{ q }}" required />
+        </label>
+        <label>
+          Date
+          <input type="date" name="date" value="{{ date }}" required />
+        </label>
+        <label>
+          Guests
+          <input type="number" name="guests" min="1" max="12" value="{{ guests }}" required />
+        </label>
+        <button type="submit" class="primary">Search</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Restaurants</h2>
+      {% if restaurants %}
+        <div class="grid">
+          {% for r in restaurants %}
+            <article class="card">
+              <h3>{{ r.name }}</h3>
+              <p class="muted">{{ r.area }} &middot; {{ r.cuisine }} &middot; {{ r.rating }}&#9733;</p>
+              <a class="btn" href="/?q={{ q | urlencode }}&date={{ date | urlencode }}&guests={{ guests }}&restaurant_id={{ r.id | urlencode }}">
+                View slots
+              </a>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No restaurants matched your search.</p>
+      {% endif %}
+    </section>
+
+    {% if selected_restaurant %}
+      <section class="card">
+        <h2>Slots for {{ selected_restaurant.name }}</h2>
+        <p class="muted">{{ date }} &middot; {{ guests }} guests</p>
+        {% if slots %}
+          <div class="slot-list">
+            {% for slot in slots %}
+              {% if slot.deal_id %}
+                <button type="button" disabled title="Paid UPI orchestration is planned for Phase 4">
+                  {{ slot.time }} &middot; {{ slot.label }} — Paid UPI (Phase 4)
+                </button>
+              {% else %}
+                <form method="post" action="/book">
+                  <input type="hidden" name="restaurant_id" value="{{ selected_restaurant.id }}" />
+                  <input type="hidden" name="date" value="{{ date }}" />
+                  <input type="hidden" name="slot_time" value="{{ slot.time }}" />
+                  <input type="hidden" name="guests" value="{{ guests }}" />
+                  <input type="hidden" name="q" value="{{ q }}" />
+                  <button type="submit" class="primary">Book {{ slot.time }} (Free)</button>
+                </form>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">No slots available for this date. Try shifting the date or party size.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  {% endif %}
+
+  {% if adapter_mode == 'dineout' and is_authenticated %}
+    <form id="logout-form" method="post" action="/auth/logout" style="display:none;"></form>
+  {% endif %}
+{% endblock %}

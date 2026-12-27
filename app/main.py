@@ -1,9 +1,21 @@
-import html
-import psycopg
-from fastapi import FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+import asyncio
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import date as dt_date
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+from uuid import UUID, uuid4
 
+import psycopg
+from fastapi import FastAPI, Form, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from app.adapters.base import BookingRequest
 from app.adapters.dineout import DineoutAdapter
+from app.adapters.stub import StubAdapter
 from app.auth import (
     AuthError,
     complete_login,
@@ -12,11 +24,103 @@ from app.auth import (
     start_login,
 )
 from app.config import load_settings
+from app.db import (
+    get_action,
+    get_proof_metrics,
+    insert_pending_action,
+    list_actions,
+    recover_pending_actions,
+)
+from app.guard import (
+    NEUTRAL_BOOK_TOOL,
+    book_free,
+    check_action_status,
+    compute_request_fingerprint,
+)
+from app.settler import DEFAULT_MAX_CHECKS, SettlerState, run_settler_loop
 
 SESSION_COOKIE = "latch_session"
+DEMO_USER_ID = "demo_user"
+BASE_DIR = Path(__file__).resolve().parent
 
 settings = load_settings()
-app = FastAPI(title="Latch")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+
+@dataclass
+class SessionStats:
+    duplicates_blocked: int = 0
+    booking_calls: int = 0
+    confirmed_this_session: int = 0
+
+
+def _ensure_state(app: FastAPI) -> None:
+    if not hasattr(app.state, "stub_adapter"):
+        app.state.stub_adapter = StubAdapter()
+    if not hasattr(app.state, "settler_state"):
+        app.state.settler_state = SettlerState()
+    if not hasattr(app.state, "session_stats"):
+        app.state.session_stats = {
+            "stub": SessionStats(),
+            "dineout": SessionStats(),
+        }
+
+
+def _record_outcome_stats(app: FastAPI, adapter_name: str, *, deduplicated: bool, status: str) -> None:
+    stats: SessionStats = app.state.session_stats.setdefault(adapter_name, SessionStats())
+    if deduplicated:
+        stats.duplicates_blocked += 1
+        return
+    if adapter_name != "stub":
+        stats.booking_calls += 1
+    if status == "confirmed":
+        stats.confirmed_this_session += 1
+
+
+def _current_user_and_adapter(
+    request: Request,
+) -> tuple[str, Any | None, bool]:
+    """Return `(user_id, adapter_or_none, is_authenticated)` for current mode."""
+    if settings.adapter_mode == "stub":
+        return DEMO_USER_ID, request.app.state.stub_adapter, True
+    session = get_session(settings, request.cookies.get(SESSION_COOKIE))
+    if not session:
+        return "guest", None, False
+    return session.user_id, DineoutAdapter(settings, session.access_token), True
+
+
+def _next_demo_slot() -> tuple[str, str, str]:
+    token = uuid4().hex[:6]
+    return f"rest-demo-{token}", dt_date.today().isoformat(), f"demo-{token}"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _ensure_state(app)
+    recover_pending_actions(settings.database_url)
+    settler_task: asyncio.Task[None] | None = None
+    if settings.adapter_mode == "stub":
+        settler_task = asyncio.create_task(
+            run_settler_loop(
+                settings.database_url,
+                app.state.stub_adapter,
+                app.state.settler_state,
+            )
+        )
+    try:
+        yield
+    finally:
+        if settler_task is not None:
+            settler_task.cancel()
+            try:
+                await settler_task
+            except asyncio.CancelledError:
+                pass
+
+
+app = FastAPI(title="Latch", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+_ensure_state(app)
 
 
 @app.get("/health")
@@ -25,41 +129,362 @@ def health() -> JSONResponse:
         with conn.cursor() as cur:
             cur.execute("SELECT 1")
             ok = cur.fetchone() == (1,)
-    return JSONResponse({"ok": ok, "phase": "m0"})
+    return JSONResponse({"ok": ok, "phase": "phase-3", "adapter_mode": settings.adapter_mode})
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request) -> str:
-    session = get_session(settings, request.cookies.get(SESSION_COOKIE))
-    if not session:
-        return """
-        <!doctype html>
-        <html><head><title>Latch — Connect</title></head>
-        <body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px;">
-          <h1>Latch (M0 — Connect)</h1>
-          <p>Not connected to Swiggy Dineout yet.</p>
-          <p><a href="/auth/login">Log in with Swiggy</a></p>
-        </body></html>
-        """
-    user_label = html.escape(session.user_id)
-    return f"""
-    <!doctype html>
-    <html><head><title>Latch — Connected</title></head>
-    <body style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 16px;">
-      <h1>Latch (M0 — Connected)</h1>
-      <p>Signed in as <code>{user_label}</code></p>
-      <p><a href="/api/tools">List Dineout MCP tools</a></p>
-      <form action="/api/search" method="get" style="display:grid;gap:8px;max-width:360px;">
-        <label>Query <input name="q" value="Indiranagar" required /></label>
-        <label>Latitude <input name="lat" value="12.9716" required /></label>
-        <label>Longitude <input name="lng" value="77.6412" required /></label>
-        <button type="submit">Search Restaurants (read-only)</button>
-      </form>
-      <form action="/auth/logout" method="post" style="margin-top:16px;">
-        <button type="submit">Log out</button>
-      </form>
-    </body></html>
-    """
+async def book_view(
+    request: Request,
+    q: str = Query(default="Indiranagar"),
+    date: str = Query(default_factory=lambda: dt_date.today().isoformat()),
+    guests: int = Query(default=2, ge=1, le=12),
+    restaurant_id: str | None = Query(default=None),
+    action_id: str | None = Query(default=None),
+    deduped: int = Query(default=0),
+    error: str | None = Query(default=None),
+):
+    _ensure_state(request.app)
+    user_id, adapter, is_authenticated = _current_user_and_adapter(request)
+
+    restaurants: list[dict[str, Any]] = []
+    selected_restaurant: dict[str, Any] | None = None
+    slots: list[dict[str, Any]] = []
+    flash_error = error
+
+    if adapter is not None:
+        if settings.adapter_mode == "stub":
+            restaurants = await adapter.search_restaurants(q, 12.9716, 77.6412)
+            if restaurant_id:
+                selected_restaurant = await adapter.get_restaurant_details(restaurant_id)
+                slots = await adapter.get_available_slots(restaurant_id, date, guests)
+        else:
+            flash_error = flash_error or (
+                "Live Dineout writes are scheduled for Phase 6. "
+                "Read-only search is available via /api/search."
+            )
+
+    flash_action = None
+    if action_id:
+        try:
+            flash_action = get_action(settings.database_url, UUID(action_id))
+        except ValueError:
+            flash_action = None
+
+    return templates.TemplateResponse(
+        request=request,
+        name="book.html",
+        context={
+            "title": "Book",
+            "active_tab": "book",
+            "adapter_mode": settings.adapter_mode,
+            "user_id": user_id,
+            "is_authenticated": is_authenticated,
+            "q": q,
+            "date": date,
+            "guests": guests,
+            "restaurants": restaurants,
+            "selected_restaurant": selected_restaurant,
+            "slots": slots,
+            "flash_action": flash_action,
+            "flash_deduplicated": bool(deduped),
+            "flash_error": flash_error,
+        },
+    )
+
+
+@app.post("/book")
+async def book_submit(
+    request: Request,
+    restaurant_id: str = Form(...),
+    date: str = Form(...),
+    slot_time: str = Form(...),
+    guests: int = Form(...),
+    q: str = Form(default="Indiranagar"),
+):
+    _ensure_state(request.app)
+    user_id, adapter, is_authenticated = _current_user_and_adapter(request)
+    if not is_authenticated or adapter is None:
+        return RedirectResponse(url="/?error=Please+log+in+with+Swiggy+first.", status_code=303)
+
+    if settings.adapter_mode != "stub":
+        return RedirectResponse(
+            url="/?error=Live+Dineout+booking+writes+are+not+enabled+until+Phase+6.",
+            status_code=303,
+        )
+
+    booking_req = BookingRequest(
+        restaurant_id=restaurant_id,
+        date=date,
+        slot_time=slot_time,
+        guests=guests,
+    )
+    outcome = await book_free(
+        settings.database_url,
+        adapter,
+        user_id=user_id,
+        request=booking_req,
+    )
+    _record_outcome_stats(
+        request.app,
+        adapter.name,
+        deduplicated=outcome.deduplicated,
+        status=outcome.action.status,
+    )
+    params = urlencode(
+        {
+            "q": q,
+            "date": date,
+            "guests": guests,
+            "restaurant_id": restaurant_id,
+            "action_id": str(outcome.action.id),
+            "deduped": "1" if outcome.deduplicated else "0",
+        }
+    )
+    return RedirectResponse(url=f"/?{params}", status_code=303)
+
+
+@app.get("/ledger", response_class=HTMLResponse)
+def ledger_view(
+    request: Request,
+    msg: str | None = Query(default=None),
+    level: str | None = Query(default=None),
+):
+    _ensure_state(request.app)
+    # Zero external provider calls on Ledger load.
+    actions = list_actions(settings.database_url, limit=100)
+    return templates.TemplateResponse(
+        request=request,
+        name="ledger.html",
+        context={
+            "title": "Ledger",
+            "active_tab": "ledger",
+            "adapter_mode": settings.adapter_mode,
+            "actions": actions,
+            "flash_message": msg,
+            "flash_level": level,
+        },
+    )
+
+
+@app.post("/ledger/{action_id}/check")
+async def ledger_check_status(request: Request, action_id: UUID):
+    _ensure_state(request.app)
+    action = get_action(settings.database_url, action_id)
+    if action is None:
+        return RedirectResponse(
+            url="/ledger?msg=Action+not+found.&level=failed",
+            status_code=303,
+        )
+    if not action.vendor_order_id:
+        return RedirectResponse(
+            url="/ledger?msg=No+order+ID+exists+for+this+Action.+Check+the+Swiggy+app+or+call+080-67466729.&level=unknown",
+            status_code=303,
+        )
+    if action.check_count >= DEFAULT_MAX_CHECKS:
+        return RedirectResponse(
+            url="/ledger?msg=Max+status+checks+(7)+reached.+Please+verify+manually.&level=unknown",
+            status_code=303,
+        )
+
+    if action.adapter == "stub":
+        adapter = request.app.state.stub_adapter
+    else:
+        return RedirectResponse(
+            url="/ledger?msg=Live+Dineout+status+checks+are+not+enabled+until+Phase+6.&level=unknown",
+            status_code=303,
+        )
+
+    updated = await check_action_status(
+        settings.database_url,
+        adapter,
+        action_id,
+        max_checks=DEFAULT_MAX_CHECKS,
+    )
+    if updated.status == "confirmed":
+        msg = f"Status check settled Action to confirmed (order {updated.vendor_order_id})."
+        level = "confirmed"
+    elif updated.status == "failed":
+        msg = f"Status check settled Action to failed: {updated.failure_reason or 'cancelled'}."
+        level = "failed"
+    else:
+        msg = f"Still unknown after check {updated.check_count} of {DEFAULT_MAX_CHECKS}."
+        level = "unknown"
+    params = urlencode({"msg": msg, "level": level})
+    return RedirectResponse(url=f"/ledger?{params}", status_code=303)
+
+
+@app.get("/proof", response_class=HTMLResponse)
+def proof_view(
+    request: Request,
+    adapter: str = Query(default="stub"),
+    demo_title: str | None = Query(default=None),
+    demo_result: str | None = Query(default=None),
+    demo_level: str | None = Query(default=None),
+):
+    _ensure_state(request.app)
+    selected_adapter = adapter if adapter in ("stub", "dineout") else "stub"
+    metrics = get_proof_metrics(settings.database_url, adapter=selected_adapter)
+
+    stats: SessionStats = request.app.state.session_stats.setdefault(
+        selected_adapter,
+        SessionStats(),
+    )
+    if selected_adapter == "stub":
+        stub: StubAdapter = request.app.state.stub_adapter
+        live_calls = stub.count_calls("place_booking")
+        display_stats = SessionStats(
+            duplicates_blocked=stats.duplicates_blocked,
+            booking_calls=live_calls,
+            confirmed_this_session=stats.confirmed_this_session,
+        )
+    else:
+        display_stats = stats
+
+    calls_per_confirmed = (
+        display_stats.booking_calls / display_stats.confirmed_this_session
+        if display_stats.confirmed_this_session > 0
+        else None
+    )
+    return templates.TemplateResponse(
+        request=request,
+        name="proof.html",
+        context={
+            "title": "Proof & Demo",
+            "active_tab": "proof",
+            "adapter_mode": settings.adapter_mode,
+            "selected_adapter": selected_adapter,
+            "metrics": metrics,
+            "session_stats": display_stats,
+            "calls_per_confirmed": calls_per_confirmed,
+            "demo_title": demo_title,
+            "demo_result": demo_result,
+            "demo_level": demo_level,
+        },
+    )
+
+
+@app.post("/proof/demo/double-tap")
+async def demo_double_tap(request: Request):
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    stub.set_fault("normal", restaurant_id=rest_id)
+
+    calls_before = stub.count_calls("place_booking")
+    booking_req = BookingRequest(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    outcomes = await asyncio.gather(
+        book_free(settings.database_url, stub, user_id=DEMO_USER_ID, request=booking_req),
+        book_free(settings.database_url, stub, user_id=DEMO_USER_ID, request=booking_req),
+    )
+    calls_made = stub.count_calls("place_booking") - calls_before
+    for outcome in outcomes:
+        _record_outcome_stats(
+            request.app,
+            stub.name,
+            deduplicated=outcome.deduplicated,
+            status=outcome.action.status,
+        )
+    deduped_count = sum(1 for o in outcomes if o.deduplicated)
+    params = urlencode(
+        {
+            "adapter": "stub",
+            "demo_title": "Double-Tap",
+            "demo_result": (
+                f"2 concurrent calls fired -> {calls_made} booking call made, "
+                f"{deduped_count} duplicate blocked."
+            ),
+            "demo_level": "confirmed",
+        }
+    )
+    return RedirectResponse(url=f"/proof?{params}", status_code=303)
+
+
+@app.post("/proof/demo/timeout")
+async def demo_timeout(request: Request):
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    stub.set_fault("timeout_with_order", restaurant_id=rest_id)
+
+    calls_before = stub.count_calls("place_booking")
+    booking_req = BookingRequest(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    outcome = await book_free(
+        settings.database_url,
+        stub,
+        user_id=DEMO_USER_ID,
+        request=booking_req,
+    )
+    calls_made = stub.count_calls("place_booking") - calls_before
+    _record_outcome_stats(
+        request.app,
+        stub.name,
+        deduplicated=outcome.deduplicated,
+        status=outcome.action.status,
+    )
+    params = urlencode(
+        {
+            "adapter": "stub",
+            "demo_title": "Timeout",
+            "demo_result": (
+                f"Saved as {outcome.action.status} with orderId "
+                f"{outcome.action.vendor_order_id} ({calls_made} call, 0 retries). "
+                "Settler or Check Status will verify it."
+            ),
+            "demo_level": "unknown",
+        }
+    )
+    return RedirectResponse(url=f"/proof?{params}", status_code=303)
+
+
+@app.post("/proof/demo/crash")
+def demo_crash_recovery(request: Request):
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    calls_before = stub.count_calls("place_booking")
+
+    fingerprint = compute_request_fingerprint(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    action, _ = insert_pending_action(
+        settings.database_url,
+        user_id=DEMO_USER_ID,
+        adapter="stub",
+        tool_name=NEUTRAL_BOOK_TOOL,
+        request_fingerprint=fingerprint,
+        idempotency_key=f"demo-crash-{uuid4().hex[:8]}",
+        payment_state="not_needed",
+    )
+    recovered = recover_pending_actions(settings.database_url, user_id=DEMO_USER_ID)
+    calls_made = stub.count_calls("place_booking") - calls_before
+    updated = get_action(settings.database_url, action.id)
+    final_status = updated.status if updated else "unknown"
+    needs_human = updated.needs_human if updated else True
+    params = urlencode(
+        {
+            "adapter": "stub",
+            "demo_title": "Crash Recovery",
+            "demo_result": (
+                f"Recovered {recovered} pending row(s) -> status={final_status}, "
+                f"needs_human={needs_human} ({calls_made} booking calls)."
+            ),
+            "demo_level": "unknown",
+        }
+    )
+    return RedirectResponse(url=f"/proof?{params}", status_code=303)
 
 
 @app.get("/auth/login")
