@@ -1,0 +1,62 @@
+# TASKS.md — Active Implementation Checklist
+
+Strictly ordered, simplest-first phases for Latch v1.
+Work top-to-bottom: finish and verify each task before marking `[x]`.
+
+---
+
+## Phase 1 — Foundation (Done for Stub Development)
+**Goal:** Local Postgres 16 running, `schema.sql` frozen and applied, OAuth + read-only Dineout scaffolded.
+
+- [x] **Task 1.1:** Create `requirements.txt`, `docker-compose.yml` (Postgres 16 on port `5433`), `.env.example`, and frozen `schema.sql` (`actions` + `user_sessions` + `oauth_clients` + partial unique index).
+  - _Verification:_ `latch-postgres` runs and `schema.sql` applies with exit code 0.
+- [x] **Task 1.2:** Build `app/config.py`, `app/auth.py` (OAuth 2.1 + PKCE S256), read-only `app/adapters/dineout.py`, and minimal `app/main.py`.
+  - _Verification:_ `app.main` imports cleanly; Swiggy login works (valid unexpired `HS256` JWT stored encrypted). Live tool calls blocked upstream (`403 text/html`, `server: AmazonS3` on Swiggy side).
+
+---
+
+## Phase 2 — Core Free Guard & Proof Engine (Stub Mode)
+**Goal:** Provider-neutral adapter contract, in-process Stub, Postgres Ledger/DB layer, free-booking Guard, and proof tests **T1–T4, T8, T9**.
+
+- [ ] **Task 2.1:** Add `ADAPTER_MODE` (`stub` | `dineout`, default `stub`, no silent fallback) to `app/config.py`, create `app/adapters/base.py` (`BookingAdapter` protocol + normalized `Confirmed`/`Failed`/`Unknown`/`RateLimited` results + neutral `place_booking`/`start_cart` methods), and build in-process `app/adapters/stub.py` (fake restaurants, call counter, fault injection).
+  - _Verification:_ Unit check confirms `StubAdapter` counts calls and injects timeout/cancel/error faults.
+- [ ] **Task 2.2:** Build `app/db.py` (`psycopg` v3 parameterized SQL, write-ahead `pending` insert, atomic claim, startup `pending` → `unknown` recovery, SQL proof metrics).
+  - _Verification:_ DB check against `latch-postgres` confirms write, duplicate-active-intent block, and boot recovery.
+- [ ] **Task 2.3:** Build free-booking `app/guard.py` (single gate calling `.place_booking`, normalized intent fingerprint, fresh retry only after proven `failed`) and `tests/test_guard_proof.py` covering **T1–T4, T8, T9**.
+  - _Verification:_ `pytest tests/test_guard_proof.py` passes with exit code 0 (T9 enforces: `.place_booking`/`.start_cart` only in `app/guard.py`; raw `"book_table"`/`"create_cart"` only in `app/adapters/dineout.py`).
+
+---
+
+## Phase 3 — Working 3-View Web App & Settler (Stub Mode)
+**Goal:** Complete offline-working website on `localhost:8000` using `demo_user` (zero login wall in `stub` mode).
+
+- [ ] **Task 3.1:** Build `app/settler.py` (in-process backoff `10s → 30s → 1m → 2m`, max 7 checks, `429 Retry-After` handling, `needs_human` flagging, manual Check Status handler).
+  - _Verification:_ Stub `unknown` rows with `orderId` settle cleanly without calling `place_booking`.
+- [ ] **Task 3.2:** Update `app/main.py` and add `app/templates/` for the 3 plain HTML/CSS views: View 1 (Manual Book with `demo_user` in `stub` mode), View 2 (Ledger — 0 provider calls on load), and View 3 (Proof & Demo with `Stub Demo` / `Real Dineout` toggle and 3 demo buttons locked to `StubAdapter`).
+  - _Verification:_ All 3 views load cleanly on `localhost:8000`; all 3 demo buttons pass on `StubAdapter`.
+
+---
+
+## Phase 4 — Paid UPI Orchestration (Stub Mode)
+**Goal:** Full 6-step Paid UPI chain proven by **T5–T7**.
+
+- [ ] **Task 4.1:** Add `start_cart` → `get_payment_options` → `place_booking(UPI)` → `check_payment_status` → `confirm_order` → `get_booking_status` to `guard.py` and `stub.py`, plus proof tests **T5–T7**.
+  - _Verification:_ `pytest` passes **T1–T9** with exit code 0.
+
+---
+
+## Phase 5 — Built-in Gemini Chat
+**Goal:** Natural-language booking routed exclusively through `guard.py`.
+
+- [ ] **Task 5.1:** Add `app/llm.py` (Gemini tool-calling via `google-genai`, calling `guard.py` only) and wire the Chat panel into View 1 (graceful disabled message when `GEMINI_API_KEY` is empty).
+  - _Verification:_ With `GEMINI_API_KEY` set, a chat request routes through `guard.py` and writes to `actions`.
+
+---
+
+## Phase 6 — Live Swiggy Swap & Production Launch
+**Goal:** Swap `ADAPTER_MODE=dineout` once Swiggy clears the `403` (zero rewrite of `guard.py`/`db.py`/`settler.py`/UI).
+
+- [ ] **Task 6.1:** Fix `refresh_access_token` in `app/auth.py` to send `json={...}` instead of form-encoded `data={...}` per Swiggy's `authenticate.md`.
+- [ ] **Task 6.2:** Implement `BookingAdapter` write methods in `app/adapters/dineout.py` (sole owner of raw `"book_table"`/`"create_cart"` strings) and verify 1 real ₹0 free booking on `localhost:8000` (only with explicit user confirmation).
+- [ ] **Task 6.3:** Record 2–3 minute demo video and submit at `mcp.swiggy.com/builders/access`.
+- [ ] **Task 6.4:** Apply frozen `schema.sql` to Neon Postgres and swap `DATABASE_URL` in production env (only with explicit user approval).

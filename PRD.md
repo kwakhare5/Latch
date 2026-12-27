@@ -3,8 +3,7 @@
 > **One-liner:** MCP servers let AI agents double-book and lose the receipt. **Latch** puts exactly-once execution and a permanent booking history in front of Swiggy Dineout—proven against real bookings, timeouts, and crashes.
 
 Status: Final draft for build.  
-Scope: **v1** = Latch core + Swiggy Dineout (free + paid UPI). **v2** = Swiggy Scenes adapter (events & shows).  
-Stack: Python (`FastAPI` + `FastMCP` + Postgres/Supabase) + plain HTML/CSS.
+Scope: **v1** = Latch core + Swiggy Dineout (free + paid UPI). **v2** = Swiggy Scenes adapter (events & shows).
 
 ---
 
@@ -71,7 +70,7 @@ Server-rendered HTML + plain CSS served directly from FastAPI.
 - Opening this page makes **zero** Swiggy calls.
 
 ### View 3 — Proof & Demo
-- Live metrics computed directly from SQL queries on `actions`:
+- Live metrics computed directly from SQL queries on `actions`, with a toggle between `Stub Demo` (`adapter = 'stub'`) and `Real Dineout` (`adapter = 'dineout'`):
   - Booking calls per confirmed booking (target: **1.0**)
   - Duplicate taps / retries blocked
   - `unknown` rate and median settle time
@@ -83,31 +82,13 @@ Server-rendered HTML + plain CSS served directly from FastAPI.
 
 ---
 
-## 5. Data model (one Postgres table)
+## 5. Core data model
 
-Table: `actions` (generic so the guard works beyond Dineout)
+One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md) for the exact SQL schema and session storage):
 
-| Column | Type | Purpose |
-|---|---|---|
-| `id` | `uuid` PK | Row ID carried by UI buttons |
-| `user_id` | `text` not null | Swiggy account owner (isolated per user) |
-| `adapter` | `text` not null | e.g. `dineout` (or `stub` in tests) |
-| `tool_name` | `text` not null | e.g. `book_table` |
-| `request_fingerprint` | `text` not null | Hash of normalized intent (venue, slot, party size, deal) |
-| `idempotency_key` | `text` unique | Unique lock preventing duplicate intents |
-| `status` | `text` not null | `pending`, `confirmed`, `unknown`, `failed`, `superseded` |
-| `vendor_order_id` | `text` null | Swiggy `orderId` (unlocks `get_booking_status`) |
-| `cart_key` | `text` null | Saved from `create_cart` for paid UPI deals |
-| `amount_inr` | `integer` null | Shown/charged amount in whole rupees |
-| `payment_state` | `text` null | `not_needed`, `created`, `pending`, `paid`, `abandoned`, `failed` |
-| `check_count` | `integer` default 0 | Number of status checks made so far |
-| `needs_human` | `boolean` default false | True when checks hit max budget or no `orderId` exists |
-| `last_response` | `jsonb` null | Stripped response (no tokens/phone numbers) |
-| `failure_reason` | `text` null | Plain English message for users |
-| `created_at` | `timestamptz` not null | Always written **before** the network call |
-| `updated_at` | `timestamptz` not null | Updated on every state change |
-
-Key constraint: **`UNIQUE (idempotency_key)`** makes duplicate inserts impossible even if two requests arrive in the same millisecond.
+- **Identity:** unique row ID, owner (`user_id`), provider (`adapter`), tool name, normalized intent fingerprint, and unique `idempotency_key`.
+- **State:** `status` (`pending`, `confirmed`, `unknown`, `failed`, `superseded`), `vendor_order_id`, `cart_key`, `amount_inr`, `payment_state`, `check_count`, `needs_human`, stripped `last_response`, plain-English `failure_reason`, and timestamps.
+- **Uniqueness rule:** duplicate active intents (`pending`, `unknown`, `confirmed`) are blocked; a fresh attempt is allowed only after a proven `failed` outcome.
 
 ### Status transitions
 - New → `pending` (written and committed *before* calling Swiggy)
@@ -123,10 +104,10 @@ Key constraint: **`UNIQUE (idempotency_key)`** makes duplicate inserts impossibl
 
 ## 6. Exactly-once rules
 
-1. **Single gate:** No code outside `guard.py` may call `book_table` or `create_cart` (enforced by an automated grep test).
+1. **Single gate:** No code outside `guard.py` may call adapter write methods (`place_booking` / `start_cart`), and raw Swiggy tool strings (`"book_table"` / `"create_cart"`) live only in `app/adapters/dineout.py` (enforced by an automated grep test).
 2. **Write before call:** Commit the `pending` row in Postgres *before* sending the HTTP/MCP call.
-3. **Unique key lock:** Duplicate `idempotency_key` returns the existing row's state instead of calling Swiggy.
-4. **Atomic claim:** Transition to in-flight with `UPDATE actions SET ... WHERE id = $1 AND status = 'pending'`. Zero rows updated = stop.
+3. **Unique key lock:** Duplicate `idempotency_key` (or duplicate active intent in `pending`/`unknown`/`confirmed`) returns the existing row's state instead of calling Swiggy. A fresh `idempotency_key` is allowed only after a proven `failed` row.
+4. **Atomic claim & boot recovery:** Transition to in-flight with `UPDATE actions SET ... WHERE id = $1 AND status = 'pending'`. Zero rows updated = stop. On server startup, immediately move every leftover `pending` row to `unknown` (single-process rule).
 5. **Timeout = `unknown`:** Never treat a timeout, 5xx, or post-`401` as "safe to retry".
 6. **Status-only recovery:** From `unknown`, only `get_booking_status(orderId)` is allowed.
 7. **No `orderId` = human check:** If we timed out without receiving an `orderId`, mark `unknown` + `needs_human = true` and tell the user to check the Swiggy app or call `080-67466729`.
@@ -165,8 +146,9 @@ Key constraint: **`UNIQUE (idempotency_key)`** makes duplicate inserts impossibl
 
 ## 9. Auth, security, and limits
 
-- **OAuth 2.1 + PKCE (S256)** via `/auth/login` and `/auth/callback`.
+- **OAuth 2.1 + PKCE (S256)** user login.
 - Access & refresh tokens stored **server-side only**, encrypted per `user_id`—never in URLs, browser storage, or logs.
+- Latch v1 is a web app + built-in chat box only (does not expose an external MCP server until v2).
 - On `401`: refresh once via `POST /auth/token`. If refresh fails, prompt login again. **Never** retry a booking call after a `401`.
 - Rate-limit safety: honor HTTP `429` `Retry-After`, no background slot polling, opening Ledger makes zero Swiggy calls.
 - Never show raw stack traces, tokens, or other users' order IDs. Never show a green tick without `confirmed`.
@@ -183,19 +165,13 @@ Key constraint: **`UNIQUE (idempotency_key)`** makes duplicate inserts impossibl
 - **T6 — Abandoned payment:** becomes `failed` only when status agrees nothing was booked; otherwise stays `unknown`.
 - **T7 — Cancelled upstream:** `confirmed` row becomes `failed` on later status check showing cancelled.
 - **T8 — Crash mid-flight:** kill process between DB write and Swiggy call → restarts as `unknown`, **0** auto-retries.
-- **T9 — Grep gate:** fails CI/check if `book_table` or `create_cart` appears outside `guard.py`.
+- **T9 — Grep gate:** fails CI/check if `.place_booking` / `.start_cart` is called outside `app/guard.py`, or raw `"book_table"` / `"create_cart"` appears outside `app/adapters/dineout.py`.
 
 ---
 
-## 11. Build order
+## 11. Build phases
 
-1. **M0 — Connect:** Wire `FastMCP` client + OAuth 2.1 PKCE on `localhost` against real `mcp.swiggy.com/dineout`. Run one real search.
-2. **M1 — First real free booking:** Call `get_available_slots` + `book_table` once from a script. Confirm it shows up in your Swiggy app.
-3. **M2 — Guard + Ledger + Stub:** Postgres `actions` table, `guard.py`, local stub MCP server. Pass T1–T4, T8, T9.
-4. **M3 — Paid UPI flow:** Add `create_cart` → `get_payment_options` → `check_payment_status` → `confirm_order`. Pass T5–T7.
-5. **M4 — Settling loop:** In-process backoff checker + manual `Check Status` button.
-6. **M5 — Web UI (3 views):** Manual search/book + Chat box (sharing the same guard), Ledger table, and Proof & Demo tab.
-7. **M6 — Demo & Swiggy submission:** Record a 2–3 minute video (real login + real free booking + stub double-tap/timeout proof) and apply at `mcp.swiggy.com/builders/access`.
+Implementation is broken into **6 ordered phases** (simplest working core first, live Swiggy swap last) inside [TASKS.md](TASKS.md).
 
 ---
 
