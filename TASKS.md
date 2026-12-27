@@ -18,12 +18,12 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 ## Phase 2 — Core Free Guard & Proof Engine (Stub Mode)
 **Goal:** Provider-neutral adapter contract, in-process Stub, Postgres Ledger/DB layer, free-booking Guard, and proof tests **T1–T4, T8, T9**.
 
-- [ ] **Task 2.1:** Add `ADAPTER_MODE` (`stub` | `dineout`, default `stub`, no silent fallback) to `app/config.py`, create `app/adapters/base.py` (`BookingAdapter` protocol + normalized `Confirmed`/`Failed`/`Unknown`/`RateLimited` results + neutral `place_booking`/`start_cart` methods), and build in-process `app/adapters/stub.py` (fake restaurants, call counter, fault injection).
+- [x] **Task 2.1:** Add `ADAPTER_MODE` (`stub` | `dineout`, default `stub`, no silent fallback) to `app/config.py`, create `app/adapters/base.py` (`BookingAdapter` protocol + normalized `Confirmed`/`Failed`/`Unknown`/`RateLimited` results + neutral `place_booking`/`start_cart` methods), and build in-process `app/adapters/stub.py` (fake restaurants, call counter, fault injection).
   - _Verification:_ Unit check confirms `StubAdapter` counts calls and injects timeout/cancel/error faults.
-- [ ] **Task 2.2:** Build `app/db.py` (`psycopg` v3 parameterized SQL, write-ahead `pending` insert, atomic claim, startup `pending` → `unknown` recovery, SQL proof metrics).
+- [x] **Task 2.2:** Build `app/db.py` (`psycopg` v3 parameterized SQL, write-ahead `pending` insert, atomic claim, startup `pending` → `unknown` recovery, SQL proof metrics).
   - _Verification:_ DB check against `latch-postgres` confirms write, duplicate-active-intent block, and boot recovery.
-- [ ] **Task 2.3:** Build free-booking `app/guard.py` (single gate calling `.place_booking`, normalized intent fingerprint, fresh retry only after proven `failed`) and `tests/test_guard_proof.py` covering **T1–T4, T8, T9**.
-  - _Verification:_ `pytest tests/test_guard_proof.py` passes with exit code 0 (T9 enforces: `.place_booking`/`.start_cart` only in `app/guard.py`; raw `"book_table"`/`"create_cart"` only in `app/adapters/dineout.py`).
+- [x] **Task 2.3:** Build free-booking `app/guard.py` (single gate calling `.place_booking`, normalized intent fingerprint, fresh retry only after proven `failed`) and `tests/test_guard_proof.py` covering **T1–T4, T8, T9**.
+  - _Verification:_ `python -m pytest tests/test_guard_proof.py -v` passes (`9 passed in 0.57s`). T9 enforces: `.place_booking`/`.start_cart` only in `app/guard.py`; raw `"book_table"`/`"create_cart"` only in `app/adapters/dineout.py`.
 
 ---
 

@@ -18,3 +18,8 @@ Chronological record of meaningful engineering changes and verification evidence
 - **Problem:** Needed to verify whether Swiggy's `403` was real and plan a clean, simplest-first build that swaps cleanly to Swiggy later.
 - **Change:** Ran `/grill-with-docs` (Q1–Q10). Locked `BookingAdapter` protocol (`app/adapters/base.py`), `ADAPTER_MODE=stub|dineout`, in-process `StubAdapter`, `demo_user` in `stub` mode, frozen `schema.sql`, no silent fallback, Stub-locked demo buttons, refined T9 rule, and 6 simplest-first phases. Updated `GLOSSARY.md`, `ARCHITECTURE.md`, `TASKS.md`, `AGENTS.md`, `.scratch/latch-v1/spec.md`, and added `docs/adr/0003-adapter-contract-and-swap.md`.
 - **Proof:** Unauthenticated `POST /dineout` → `401 application/json` (`Authentication required`); fake Bearer → `401 application/json` (`Incorrect alg in MCP JWT`); valid unexpired `HS256` JWT from `user_sessions` → `403 text/html`, `server: AmazonS3`. `latch-postgres` started and verified (`actions`, `oauth_clients`, `user_sessions` present).
+
+## 2026-12-27 — Phase 2 complete: Adapter contract, Stub, Ledger DB, free Guard & T1–T4, T8, T9
+- **Problem:** Needed the provider-neutral adapter contract, in-process stub, sync Postgres Ledger layer, free-booking Guard, and automated proof tests before building the UI/Settler.
+- **Change:** Updated `app/config.py` (strict `ADAPTER_MODE=stub|dineout`), added `app/adapters/base.py`, `app/adapters/stub.py`, `app/db.py`, `app/guard.py`, and `tests/test_guard_proof.py`. Wrote Phase 2 spec and tickets under `.scratch/phase-2-core-guard/`.
+- **Proof:** `python -m pytest tests/test_guard_proof.py -v` → `9 passed in 0.57s` against running `latch-postgres` (note: bare `pytest` missed `cwd` on `sys.path`).

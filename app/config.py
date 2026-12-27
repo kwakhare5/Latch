@@ -1,6 +1,10 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+AdapterMode = Literal["stub", "dineout"]
+VALID_ADAPTER_MODES = ("stub", "dineout")
 
 
 def _load_dotenv(env_path: Path = Path(".env")) -> None:
@@ -24,18 +28,37 @@ def _require_env(name: str) -> str:
 @dataclass(frozen=True)
 class Settings:
     database_url: str
-    token_encryption_key: str
-    swiggy_redirect_uri: str
+    adapter_mode: AdapterMode = "stub"
+    token_encryption_key: str = ""
+    swiggy_redirect_uri: str = ""
     swiggy_mcp_url: str = "https://mcp.swiggy.com/dineout"
     swiggy_auth_base: str = "https://mcp.swiggy.com/auth"
     gemini_api_key: str = ""
 
 
-def load_settings() -> Settings:
-    _load_dotenv()
+def load_settings(*, load_env_file: bool = True) -> Settings:
+    if load_env_file:
+        _load_dotenv()
+
+    raw_mode = os.environ.get("ADAPTER_MODE", "stub").strip().lower() or "stub"
+    if raw_mode not in VALID_ADAPTER_MODES:
+        raise RuntimeError(
+            f"Invalid ADAPTER_MODE={raw_mode!r}; expected one of {VALID_ADAPTER_MODES}"
+        )
+    adapter_mode: AdapterMode = raw_mode  # type: ignore[assignment]
+
+    database_url = _require_env("DATABASE_URL")
+    if adapter_mode == "dineout":
+        token_encryption_key = _require_env("TOKEN_ENCRYPTION_KEY")
+        swiggy_redirect_uri = _require_env("SWIGGY_REDIRECT_URI")
+    else:
+        token_encryption_key = os.environ.get("TOKEN_ENCRYPTION_KEY", "").strip()
+        swiggy_redirect_uri = os.environ.get("SWIGGY_REDIRECT_URI", "").strip()
+
     return Settings(
-        database_url=_require_env("DATABASE_URL"),
-        token_encryption_key=_require_env("TOKEN_ENCRYPTION_KEY"),
-        swiggy_redirect_uri=_require_env("SWIGGY_REDIRECT_URI"),
+        database_url=database_url,
+        adapter_mode=adapter_mode,
+        token_encryption_key=token_encryption_key,
+        swiggy_redirect_uri=swiggy_redirect_uri,
         gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
     )
