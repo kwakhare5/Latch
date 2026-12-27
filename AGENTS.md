@@ -4,12 +4,12 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 
 ## What this is
 - Latch puts an exactly-once **Guard**, permanent **Ledger**, and automatic **Settler** in front of Swiggy Dineout MCP (free + paid UPI) for a single user + built-in Gemini chat.
-- Out of scope (v1): Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/React/microservices.
+- Out of scope (v1): Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
 
 ## Stack and commands
-- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `jinja2`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), plain HTML/CSS.
-- Install: `pip install -r requirements.txt`
-- Dev server: `uvicorn app.main:app --reload --port 8000` (port `8000`)
+- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `jinja2`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Manrope) in `web/`.
+- Install: `pip install -r requirements.txt` and `cd web; npm install`
+- Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
 - Database: `docker compose up -d` then apply `schema.sql`
 - Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`)

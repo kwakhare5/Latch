@@ -9,9 +9,11 @@ from uuid import UUID, uuid4
 
 import psycopg
 from fastapi import FastAPI, Form, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel, Field
 
 from app.adapters.base import BookingRequest
 from app.adapters.dineout import DineoutAdapter
@@ -119,8 +121,63 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Latch", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 _ensure_state(app)
+
+
+class BookApiPayload(BaseModel):
+    restaurant_id: str
+    date: str
+    slot_time: str
+    guests: int = Field(ge=1, le=12)
+
+
+def _serialize_action(action: Any) -> dict[str, Any]:
+    return {
+        "id": str(action.id),
+        "user_id": action.user_id,
+        "adapter": action.adapter,
+        "tool_name": action.tool_name,
+        "idempotency_key": action.idempotency_key,
+        "status": action.status,
+        "vendor_order_id": action.vendor_order_id,
+        "cart_key": action.cart_key,
+        "amount_inr": action.amount_inr,
+        "payment_state": action.payment_state,
+        "check_count": action.check_count,
+        "needs_human": action.needs_human,
+        "failure_reason": action.failure_reason,
+        "created_at": action.created_at.isoformat(),
+        "updated_at": action.updated_at.isoformat(),
+    }
+
+
+def _serialize_metrics(metrics: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "total_actions": metrics["total_actions"],
+        "confirmed": metrics["confirmed"],
+        "unknown": metrics["unknown"],
+        "failed": metrics["failed"],
+        "pending": metrics["pending"],
+        "needs_human": metrics["needs_human"],
+        "unknown_rate": float(metrics["unknown_rate"]) if metrics["unknown_rate"] is not None else None,
+        "median_settle_seconds": (
+            float(metrics["median_settle_seconds"])
+            if metrics["median_settle_seconds"] is not None
+            else None
+        ),
+        "failures_by_tool": metrics["failures_by_tool"],
+    }
 
 
 @app.get("/health")
@@ -535,6 +592,319 @@ def auth_logout(request: Request):
     response = RedirectResponse(url="/book", status_code=302)
     response.delete_cookie(SESSION_COOKIE)
     return response
+
+
+@app.get("/api/overview")
+def api_overview(request: Request) -> JSONResponse:
+    _ensure_state(request.app)
+    metrics = get_proof_metrics(settings.database_url, adapter=settings.adapter_mode)
+    return JSONResponse(
+        {
+            "adapter_mode": settings.adapter_mode,
+            "metrics": _serialize_metrics(metrics),
+        }
+    )
+
+
+@app.get("/api/restaurants")
+async def api_restaurants(
+    request: Request,
+    q: str = Query(default="Indiranagar"),
+) -> JSONResponse:
+    _ensure_state(request.app)
+    user_id, adapter, is_authenticated = _current_user_and_adapter(request)
+    if not is_authenticated or adapter is None:
+        return JSONResponse(
+            {
+                "adapter_mode": settings.adapter_mode,
+                "user_id": user_id,
+                "is_authenticated": False,
+                "restaurants": [],
+            }
+        )
+    if settings.adapter_mode != "stub":
+        return JSONResponse(
+            {"error": "Live Dineout writes are scheduled for Phase 6."},
+            status_code=400,
+        )
+    restaurants = await adapter.search_restaurants(q, 12.9716, 77.6412)
+    return JSONResponse(
+        {
+            "adapter_mode": settings.adapter_mode,
+            "user_id": user_id,
+            "is_authenticated": True,
+            "restaurants": restaurants,
+        }
+    )
+
+
+@app.get("/api/restaurants/{restaurant_id}/slots")
+async def api_restaurant_slots(
+    request: Request,
+    restaurant_id: str,
+    date: str = Query(default_factory=lambda: dt_date.today().isoformat()),
+    guests: int = Query(default=2, ge=1, le=12),
+) -> JSONResponse:
+    _ensure_state(request.app)
+    _, adapter, is_authenticated = _current_user_and_adapter(request)
+    if not is_authenticated or adapter is None:
+        return JSONResponse({"error": "Not authenticated"}, status_code=401)
+    if settings.adapter_mode != "stub":
+        return JSONResponse(
+            {"error": "Live Dineout slots are scheduled for Phase 6."},
+            status_code=400,
+        )
+    restaurant = await adapter.get_restaurant_details(restaurant_id)
+    slots = await adapter.get_available_slots(restaurant_id, date, guests)
+    return JSONResponse({"restaurant": restaurant, "slots": slots})
+
+
+@app.post("/api/book")
+async def api_book(request: Request, payload: BookApiPayload) -> JSONResponse:
+    _ensure_state(request.app)
+    user_id, adapter, is_authenticated = _current_user_and_adapter(request)
+    if not is_authenticated or adapter is None:
+        return JSONResponse({"error": "Please log in with Swiggy first."}, status_code=401)
+    if settings.adapter_mode != "stub":
+        return JSONResponse(
+            {"error": "Live Dineout booking writes are not enabled until Phase 6."},
+            status_code=400,
+        )
+    booking_req = BookingRequest(
+        restaurant_id=payload.restaurant_id,
+        date=payload.date,
+        slot_time=payload.slot_time,
+        guests=payload.guests,
+    )
+    outcome = await book_free(
+        settings.database_url,
+        adapter,
+        user_id=user_id,
+        request=booking_req,
+    )
+    _record_outcome_stats(
+        request.app,
+        adapter.name,
+        deduplicated=outcome.deduplicated,
+        status=outcome.action.status,
+    )
+    return JSONResponse(
+        {
+            "action": _serialize_action(outcome.action),
+            "deduplicated": outcome.deduplicated,
+        }
+    )
+
+
+@app.get("/api/ledger")
+def api_ledger(request: Request) -> JSONResponse:
+    _ensure_state(request.app)
+    actions = list_actions(settings.database_url, limit=100)
+    return JSONResponse(
+        {
+            "adapter_mode": settings.adapter_mode,
+            "actions": [_serialize_action(a) for a in actions],
+        }
+    )
+
+
+@app.post("/api/ledger/{action_id}/check")
+async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
+    _ensure_state(request.app)
+    action = get_action(settings.database_url, action_id)
+    if action is None:
+        return JSONResponse({"error": "Action not found."}, status_code=404)
+    if not action.vendor_order_id:
+        return JSONResponse(
+            {"error": "No order ID exists for this Action. Check Swiggy app or call 080-67466729."},
+            status_code=400,
+        )
+    if action.check_count >= DEFAULT_MAX_CHECKS:
+        return JSONResponse(
+            {"error": "Max status checks (7) reached. Please verify manually."},
+            status_code=400,
+        )
+    if action.adapter != "stub":
+        return JSONResponse(
+            {"error": "Live Dineout status checks are not enabled until Phase 6."},
+            status_code=400,
+        )
+    updated = await check_action_status(
+        settings.database_url,
+        request.app.state.stub_adapter,
+        action_id,
+        max_checks=DEFAULT_MAX_CHECKS,
+    )
+    if updated.status == "confirmed":
+        msg = f"Settled to confirmed ({updated.vendor_order_id})."
+        level = "confirmed"
+    elif updated.status == "failed":
+        msg = f"Settled to failed: {updated.failure_reason or 'cancelled'}."
+        level = "failed"
+    else:
+        msg = f"Still unknown after check {updated.check_count} of {DEFAULT_MAX_CHECKS}."
+        level = "unknown"
+    return JSONResponse(
+        {
+            "action": _serialize_action(updated),
+            "message": msg,
+            "level": level,
+        }
+    )
+
+
+@app.get("/api/proof")
+def api_proof(
+    request: Request,
+    adapter: str = Query(default="stub"),
+) -> JSONResponse:
+    _ensure_state(request.app)
+    selected_adapter = adapter if adapter in ("stub", "dineout") else "stub"
+    metrics = get_proof_metrics(settings.database_url, adapter=selected_adapter)
+    stats: SessionStats = request.app.state.session_stats.setdefault(
+        selected_adapter,
+        SessionStats(),
+    )
+    if selected_adapter == "stub":
+        stub: StubAdapter = request.app.state.stub_adapter
+        display_calls = stub.count_calls("place_booking")
+    else:
+        display_calls = stats.booking_calls
+    calls_per_confirmed = (
+        display_calls / stats.confirmed_this_session
+        if stats.confirmed_this_session > 0
+        else None
+    )
+    return JSONResponse(
+        {
+            "adapter_mode": settings.adapter_mode,
+            "selected_adapter": selected_adapter,
+            "metrics": _serialize_metrics(metrics),
+            "session_stats": {
+                "duplicates_blocked": stats.duplicates_blocked,
+                "booking_calls": display_calls,
+                "confirmed_this_session": stats.confirmed_this_session,
+            },
+            "calls_per_confirmed": calls_per_confirmed,
+        }
+    )
+
+
+@app.post("/api/proof/demo/double-tap")
+async def api_demo_double_tap(request: Request) -> JSONResponse:
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    stub.set_fault("normal", restaurant_id=rest_id)
+    calls_before = stub.count_calls("place_booking")
+    booking_req = BookingRequest(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    outcomes = await asyncio.gather(
+        book_free(settings.database_url, stub, user_id=DEMO_USER_ID, request=booking_req),
+        book_free(settings.database_url, stub, user_id=DEMO_USER_ID, request=booking_req),
+    )
+    calls_made = stub.count_calls("place_booking") - calls_before
+    for outcome in outcomes:
+        _record_outcome_stats(
+            request.app,
+            stub.name,
+            deduplicated=outcome.deduplicated,
+            status=outcome.action.status,
+        )
+    deduped_count = sum(1 for o in outcomes if o.deduplicated)
+    return JSONResponse(
+        {
+            "title": "Double-Tap",
+            "level": "confirmed",
+            "calls_made": calls_made,
+            "deduped_count": deduped_count,
+            "result": f"2 concurrent calls fired -> {calls_made} booking call made, {deduped_count} duplicate blocked.",
+        }
+    )
+
+
+@app.post("/api/proof/demo/timeout")
+async def api_demo_timeout(request: Request) -> JSONResponse:
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    stub.set_fault("timeout_with_order", restaurant_id=rest_id)
+    calls_before = stub.count_calls("place_booking")
+    booking_req = BookingRequest(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    outcome = await book_free(
+        settings.database_url,
+        stub,
+        user_id=DEMO_USER_ID,
+        request=booking_req,
+    )
+    calls_made = stub.count_calls("place_booking") - calls_before
+    _record_outcome_stats(
+        request.app,
+        stub.name,
+        deduplicated=outcome.deduplicated,
+        status=outcome.action.status,
+    )
+    return JSONResponse(
+        {
+            "title": "Timeout",
+            "level": "unknown",
+            "action": _serialize_action(outcome.action),
+            "result": (
+                f"Saved as {outcome.action.status} with orderId "
+                f"{outcome.action.vendor_order_id} ({calls_made} call, 0 retries). "
+                "Settler or Check Status will verify it."
+            ),
+        }
+    )
+
+
+@app.post("/api/proof/demo/crash")
+def api_demo_crash(request: Request) -> JSONResponse:
+    _ensure_state(request.app)
+    stub: StubAdapter = request.app.state.stub_adapter
+    rest_id, date_str, slot_str = _next_demo_slot()
+    calls_before = stub.count_calls("place_booking")
+    fingerprint = compute_request_fingerprint(
+        restaurant_id=rest_id,
+        date=date_str,
+        slot_time=slot_str,
+        guests=2,
+    )
+    action, _ = insert_pending_action(
+        settings.database_url,
+        user_id=DEMO_USER_ID,
+        adapter="stub",
+        tool_name=NEUTRAL_BOOK_TOOL,
+        request_fingerprint=fingerprint,
+        idempotency_key=f"demo-crash-{uuid4().hex[:8]}",
+        payment_state="not_needed",
+    )
+    recovered = recover_pending_actions(settings.database_url, user_id=DEMO_USER_ID)
+    calls_made = stub.count_calls("place_booking") - calls_before
+    updated = get_action(settings.database_url, action.id)
+    final_status = updated.status if updated else "unknown"
+    needs_human = updated.needs_human if updated else True
+    return JSONResponse(
+        {
+            "title": "Crash Recovery",
+            "level": "unknown",
+            "recovered": recovered,
+            "action": _serialize_action(updated) if updated else None,
+            "result": (
+                f"Recovered {recovered} pending row(s) -> status={final_status}, "
+                f"needs_human={needs_human} ({calls_made} booking calls)."
+            ),
+        }
+    )
 
 
 @app.get("/api/tools")
