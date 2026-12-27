@@ -175,62 +175,81 @@ def test_three_views_booking_manual_check_and_demos():
             stub: StubAdapter = app.state.stub_adapter
             stub.calls.clear()
 
-            # Landing page loads with hero copy and zero adapter calls.
-            r0 = client.get("/")
+            # Overview endpoint loads with metrics and zero adapter calls.
+            r0 = client.get("/api/overview")
             assert r0.status_code == 200
-            assert "Book once. Never twice." in r0.text
-            assert "Manrope" in r0.text
+            overview = r0.json()
+            assert overview["adapter_mode"] == "stub"
+            assert "metrics" in overview
             assert len(stub.calls) == 0
 
-            # Book view loads with restaurant list and disabled Paid UPI slot.
-            r1 = client.get("/book?q=Indiranagar&restaurant_id=rest-truffles")
+            # Restaurants and slots endpoints load with expected fixture data.
+            r1 = client.get("/api/restaurants?q=Indiranagar")
             assert r1.status_code == 200
-            assert "Truffles Indiranagar" in r1.text
-            assert "Paid UPI (Phase 4)" in r1.text
-            assert "disabled" in r1.text
+            restaurants_data = r1.json()
+            assert restaurants_data["is_authenticated"] is True
+            assert any(r["name"] == "Truffles Indiranagar" for r in restaurants_data["restaurants"])
 
-            # View 2 makes 0 provider calls on load.
+            rs = client.get("/api/restaurants/rest-truffles/slots")
+            assert rs.status_code == 200
+            slots_data = rs.json()
+            assert slots_data["restaurant"]["name"] == "Truffles Indiranagar"
+            assert len(slots_data["slots"]) > 0
+
+            # Ledger makes 0 provider calls on load.
             calls_before_ledger = len(stub.calls)
-            r2 = client.get("/ledger")
+            r2 = client.get("/api/ledger")
             assert r2.status_code == 200
+            assert "actions" in r2.json()
             assert len(stub.calls) == calls_before_ledger
 
-            # View 3 loads with Stub/Real toggle.
-            r3 = client.get("/proof?adapter=stub")
+            # Proof loads for stub adapter.
+            r3 = client.get("/api/proof?adapter=stub")
             assert r3.status_code == 200
-            assert "Stub Demo" in r3.text
-            assert "Real Dineout" in r3.text
+            proof_data = r3.json()
+            assert proof_data["selected_adapter"] == "stub"
+            assert "metrics" in proof_data
+            assert "session_stats" in proof_data
 
-            # Free booking via View 1 PRG flow.
+            # Free booking via /api/book confirms cleanly.
             unique_date = f"2027-01-{uuid4().int % 28 + 1:02d}"
             unique_slot = f"18:{uuid4().int % 60:02d}"
             rb = client.post(
-                "/book",
-                data={
+                "/api/book",
+                json={
                     "restaurant_id": "rest-truffles",
                     "date": unique_date,
                     "slot_time": unique_slot,
-                    "guests": "2",
-                    "q": "Indiranagar",
+                    "guests": 2,
                 },
-                follow_redirects=True,
             )
             assert rb.status_code == 200
-            assert "Confirmed" in rb.text
+            book_data = rb.json()
+            assert book_data["deduplicated"] is False
+            assert book_data["action"]["status"] == "confirmed"
 
-            # Run each demo button twice to confirm repeatability.
+            # Run each demo endpoint twice to confirm repeatability on StubAdapter.
             for _ in range(2):
-                rd = client.post("/proof/demo/double-tap", follow_redirects=True)
+                rd = client.post("/api/proof/demo/double-tap")
                 assert rd.status_code == 200
-                assert "1 booking call made" in rd.text
+                double_tap = rd.json()
+                assert double_tap["calls_made"] == 1
+                assert double_tap["deduped_count"] == 1
+                assert "1 booking call made" in double_tap["result"]
 
-                rt = client.post("/proof/demo/timeout", follow_redirects=True)
+                rt = client.post("/api/proof/demo/timeout")
                 assert rt.status_code == 200
-                assert "Saved as unknown with orderId" in rt.text
+                timeout_data = rt.json()
+                assert timeout_data["action"]["status"] == "unknown"
+                assert timeout_data["action"]["vendor_order_id"] is not None
+                assert "Saved as unknown with orderId" in timeout_data["result"]
 
-                rc = client.post("/proof/demo/crash", follow_redirects=True)
+                rc = client.post("/api/proof/demo/crash")
                 assert rc.status_code == 200
-                assert "needs_human=True (0 booking calls)" in rc.text
+                crash_data = rc.json()
+                assert crash_data["action"]["status"] == "unknown"
+                assert crash_data["action"]["needs_human"] is True
+                assert "needs_human=True (0 booking calls)" in crash_data["result"]
 
             # Manual Check Status on a newly created unknown row with orderId settles it.
             with psycopg.connect(DATABASE_URL) as conn:
@@ -251,9 +270,12 @@ def test_three_views_booking_manual_check_and_demos():
                     assert row is not None
                     unknown_id = row[0]
 
-            rc_check = client.post(f"/ledger/{unknown_id}/check", follow_redirects=True)
+            rc_check = client.post(f"/api/ledger/{unknown_id}/check")
             assert rc_check.status_code == 200
-            assert "settled Action to confirmed" in rc_check.text
+            check_data = rc_check.json()
+            assert check_data["action"]["status"] == "confirmed"
+            assert check_data["action"]["vendor_order_id"] is not None
+            assert check_data["level"] == "confirmed"
     finally:
         with psycopg.connect(DATABASE_URL) as conn:
             with conn.cursor() as cur:

@@ -27,7 +27,7 @@ User / Gemini Chat
 ## Subsystems and modules
 | Subsystem | Module / File | Owns | Boundary / Interface |
 |---|---|---|---|
-| Entry | `app/main.py`, `app/templates/` | 3 server-rendered HTML/CSS views & HTTP routes (`demo_user` in `stub` mode) | HTTP (`localhost:8000`) |
+| Entry | `app/main.py`, `app/api/`, `web/` | FastAPI JSON API routers (`auth`, `booking`, `ledger`, `proof`) + Next.js App Router UI (`demo_user` in `stub` mode) | HTTP (`localhost:8000`, `localhost:3000`) |
 | Entry | `app/auth.py` | Swiggy OAuth 2.1 + PKCE, single refresh on `401`, encrypted session tokens (`dineout` mode only) | `/auth/login`, `/auth/callback`, `user_sessions` |
 | Entry | `app/llm.py` | Gemini API tool-calling for View 1 Chat box | Calls `app/guard.py` only |
 | Safety | `app/guard.py` | Intent fingerprint, idempotency lock, atomic claim, single gate (`.place_booking` / `.start_cart`), free & paid UPI step order | Python function boundary (enforced by T9 grep test) |

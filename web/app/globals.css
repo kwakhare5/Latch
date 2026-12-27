@@ -1,27 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #ffffff;
-  --surface: #f5f5f5;
-  --surface-hover: #efefef;
-  --border: #e8e8e8;
-  --ink: #0d0d0d;
-  --ink-muted: #666666;
-  --ink-subtle: #8c8c8c;
-  --pill-bg: #0d0d0d;
-  --pill-fg: #ffffff;
-}
-
 @theme inline {
   --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
+
+  --color-bg: #f8fafc;
+  --color-panel: #ffffff;
+  --color-surface: #f1f5f9;
+  --color-surface-hover: #e2e8f0;
+  --color-border: #e2e8f0;
+
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+  --color-ink-inverse: #cbd5e1;
+  --color-inverse-border: #1e293b;
+
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-soft: #eff6ff;
+  --color-accent-border: #bfdbfe;
+
+  --color-ok: #15803d;
+  --color-ok-soft: #ecfdf5;
+  --color-ok-border: #a7f3d0;
+  --color-ok-ink: #064e3b;
+  --color-ok-dot: #10b981;
+
+  --color-warn: #b45309;
+  --color-warn-soft: #fffbeb;
+  --color-warn-border: #fde68a;
+  --color-warn-ink: #78350f;
+  --color-warn-dot: #f59e0b;
+
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-ink: #7f1d1d;
+  --color-danger-dot: #ef4444;
+
+  --color-info: #1d4ed8;
+  --color-info-soft: #eff6ff;
+  --color-info-border: #bfdbfe;
+  --color-info-ink: #1e3a8a;
+  --color-info-dot: #3b82f6;
 }
 
 html,
 body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -29,7 +58,7 @@ body {
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -43,25 +72,14 @@ body {
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes dashFlow {
-  to {
-    stroke-dashoffset: -20;
+    opacity: 0.4;
   }
 }
 
 .animate-fade-up {
-  animation: fadeUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pulse-dot {
   animation: pulseDot 2s ease-in-out infinite;
-}
-
-.flow-line {
-  stroke-dasharray: 5 5;
-  animation: dashFlow 1.5s linear infinite;
 }
