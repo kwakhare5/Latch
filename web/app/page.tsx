@@ -2,380 +2,240 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useAdapterMode } from "@/components/AdapterModeProvider";
-import { AlertBanner } from "@/components/AlertBanner";
-import { apiFetch, type ProofMetrics } from "@/lib/api";
-import {
-  formatPercent,
-  getAdapterModeDisplay,
-  toAlertLevel,
-} from "@/lib/format";
+import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
+import { CheckCircleIcon, NotionLogoMark } from "@/components/Icons";
+import { api, type OverviewResponse } from "@/lib/api";
+import { formatPercent, formatSeconds } from "@/lib/format";
 
-type DemoKind = "double-tap" | "timeout" | "crash";
-
-interface DemoResult {
-  title: string;
-  result: string;
-  level: string;
-}
-
-const FAILURE_ROWS = [
+const PROBLEMS = [
   {
-    failure: "User or agent retries a tap",
-    without: "Two reservations created on the provider side.",
-    withLatch: "Active-intent lock blocks the second call before it leaves.",
+    title: "Double taps.",
+    body: "One retry shouldn\u2019t book two tables.",
   },
   {
-    failure: "Network drops after the request leaves",
-    without: "Caller sees a timeout and blindly tries again.",
-    withLatch: "Row is saved as unknown and settled by status check only.",
+    title: "Timeouts.",
+    body: "Unknown state beats blind retries.",
   },
   {
-    failure: "Process crashes mid-booking",
-    without: "No receipt survives and nobody knows what happened.",
-    withLatch: "Boot recovery marks leftover pending rows as needs_human.",
+    title: "Ghost bookings.",
+    body: "Postgres knows before you click again.",
   },
 ];
 
-const PIPELINE_STEPS = [
+const PIPELINE = [
   {
-    title: "Write pending first",
-    state: "pending",
-    stateClass: "bg-info-soft text-info",
-    detail: "Latch commits a unique Action row to Postgres before any external call.",
+    step: "01",
+    name: "Guard",
+    desc: "Locks the key before Swiggy is called.",
+    badge: "bg-[#fff2e2] text-[#a65300]",
   },
   {
-    title: "Call provider once",
-    state: "single gate",
-    stateClass: "bg-surface text-ink-muted",
-    detail: "Only the Guard can invoke booking writes, through the active Adapter.",
+    step: "02",
+    name: "Ledger",
+    desc: "Records every attempt forever.",
+    badge: "bg-[#e8f5eb] text-[#14832b]",
   },
   {
-    title: "Save the real outcome",
-    state: "confirmed / failed",
-    stateClass: "bg-ok-soft text-ok",
-    detail: "Every result stays permanently in the Ledger. Fresh retries require proven failed.",
-  },
-  {
-    title: "Settle unknowns safely",
-    state: "unknown",
-    stateClass: "bg-warn-soft text-warn",
-    detail: "The Settler polls read-only status with backoff and stops after 7 checks.",
+    step: "03",
+    name: "Settler",
+    desc: "Resolves unknown rows with zero duplicates.",
+    badge: "bg-surface-neutral text-ink-muted",
   },
 ];
 
-export default function LandingPage() {
-  const { adapterMode, offline: modeOffline } = useAdapterMode();
-  const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
+export default function HomePage() {
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [offline, setOffline] = useState(false);
-  const [busy, setBusy] = useState<DemoKind | null>(null);
-  const [demoResult, setDemoResult] = useState<DemoResult | null>(null);
-  const [demoError, setDemoError] = useState<string | null>(null);
-
-  async function loadOverview() {
-    try {
-      const data = await apiFetch<{ adapter_mode: string; metrics: ProofMetrics }>(
-        "/api/overview"
-      );
-      setMetrics(data.metrics);
-      setOffline(false);
-    } catch {
-      setOffline(true);
-    }
-  }
 
   useEffect(() => {
-    void loadOverview();
+    let active = true;
+    api
+      .overview()
+      .then((data) => {
+        if (active) {
+          setOverview(data);
+          setOffline(false);
+        }
+      })
+      .catch(() => {
+        if (active) setOffline(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  async function runDemo(kind: DemoKind) {
-    setBusy(kind);
-    setDemoError(null);
-    try {
-      const res = await apiFetch<DemoResult>(`/api/proof/demo/${kind}`, {
-        method: "POST",
-      });
-      setDemoResult(res);
-      await loadOverview();
-    } catch (err) {
-      setDemoError(err instanceof Error ? err.message : "Demo run failed.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const mode = getAdapterModeDisplay(adapterMode, modeOffline || offline);
-  const unknownPct = formatPercent(metrics?.unknown_rate, Boolean(metrics));
+  const m = overview?.metrics;
 
   return (
-    <div className="bg-bg">
-      {/* Section 1: Split Hero + Live Postgres Snapshot */}
-      <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-20">
-        <div className="animate-fade-up lg:col-span-6">
-          <h1 className="text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-5xl">
-            Stop double-booking restaurant tables through MCP.
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-muted">
-            Latch puts a Postgres write-ahead Guard, permanent Ledger, and read-only
-            Settler in front of Swiggy Dineout booking calls so every retry stays safe.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/book"
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-panel shadow-xs transition hover:bg-accent-hover"
-            >
-              Book a test table
-            </Link>
-            <a
-              href="#fault-lab"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-panel px-5 text-sm font-semibold text-ink shadow-xs transition hover:bg-surface"
-            >
-              Run Fault Lab
-            </a>
-          </div>
-          <p className="mt-4 text-xs text-ink-subtle">
-            Runs locally in Stub Mode by default. Zero real bookings or charges.
-          </p>
-        </div>
+    <div className="min-h-screen bg-bg text-ink">
+      <Navbar />
 
-        <div className="lg:col-span-6">
-          <div className="overflow-hidden rounded-2xl border border-border bg-panel shadow-md">
-            <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-3">
-              <span className="text-xs font-semibold text-ink">
-                Live Ledger Snapshot
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-panel px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
-                <span className={`h-1.5 w-1.5 rounded-full ${mode.dotClass}`} />
-                {mode.label}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 divide-x divide-y divide-border tabular-nums">
-              <div className="p-5">
-                <div className="text-xs font-semibold text-ink-subtle">Confirmed</div>
-                <div className="mt-1 text-3xl font-extrabold tracking-[-0.03em] text-ok">
-                  {metrics ? metrics.confirmed : "—"}
-                </div>
-              </div>
-              <div className="p-5">
-                <div className="text-xs font-semibold text-ink-subtle">Unknown rate</div>
-                <div className="mt-1 text-3xl font-extrabold tracking-[-0.03em] text-ink">
-                  {unknownPct}
-                </div>
-              </div>
-              <div className="p-5">
-                <div className="text-xs font-semibold text-ink-subtle">Needs human</div>
-                <div className="mt-1 text-3xl font-extrabold tracking-[-0.03em] text-warn">
-                  {metrics ? metrics.needs_human : "—"}
-                </div>
-              </div>
-              <div className="p-5">
-                <div className="text-xs font-semibold text-ink-subtle">Total Actions</div>
-                <div className="mt-1 text-3xl font-extrabold tracking-[-0.03em] text-ink">
-                  {metrics ? metrics.total_actions : "—"}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-border bg-bg px-5 py-3 text-xs text-ink-subtle">
-              <span>
-                {offline
-                  ? "Start FastAPI on port 8000 to load live metrics."
-                  : "Queried directly from your local Postgres actions table."}
-              </span>
-              <Link href="/ledger" className="font-semibold text-accent hover:underline">
-                Open Ledger
+      <main>
+        {/* Hero */}
+        <section className="container-wide pb-16 pt-12 sm:pt-16 lg:pb-20 lg:pt-18">
+          <div className="mx-auto max-w-[700px] text-center">
+            <h1 className="text-display">Book once. Never twice.</h1>
+            <p className="text-deck mx-auto mt-4 max-w-[500px]">
+              An idempotent guard, permanent ledger, and auto-settler for Swiggy
+              Dineout.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/proof" className="btn-primary">
+                Open Proof Lab
+              </Link>
+              <Link href="/book" className="btn-secondary">
+                Book a table
               </Link>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Section 2: Three Real Booking Failures */}
-      <section className="border-y border-border bg-panel py-16">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
-              What breaks when agents call booking tools directly
-            </h2>
-            <p className="mt-2 text-sm text-ink-muted">
-              Standard HTTP retries assume calls are safe to repeat. Restaurant bookings are not.
-            </p>
-          </div>
-
-          <div className="mt-8 overflow-x-auto rounded-2xl border border-border">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border bg-surface text-xs font-semibold text-ink-subtle">
-                  <th className="px-5 py-3">Failure</th>
-                  <th className="px-5 py-3">Without Latch</th>
-                  <th className="px-5 py-3">With Latch</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border bg-panel">
-                {FAILURE_ROWS.map((row) => (
-                  <tr key={row.failure} className="align-top">
-                    <td className="px-5 py-4 font-semibold text-ink">{row.failure}</td>
-                    <td className="px-5 py-4 text-ink-muted">{row.without}</td>
-                    <td className="px-5 py-4 font-medium text-ink">{row.withLatch}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 3: Interactive Fault Lab */}
-      <section id="fault-lab" className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-xl">
-            <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
-              Test the failure modes right here
-            </h2>
-            <p className="mt-2 text-sm text-ink-muted">
-              Every button runs against the local Stub Adapter with a fresh slot and updates
-              the Postgres snapshot above.
-            </p>
-          </div>
-          <Link
-            href="/proof"
-            className="text-sm font-semibold text-accent hover:underline"
+          {/* Live Postgres Showcase Card */}
+          <div
+            className="mx-auto mt-14 max-w-[1060px] rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8"
+            style={{ boxShadow: "var(--shadow-tatami-200)" }}
           >
-            Full proof metrics →
-          </Link>
-        </div>
-
-        <div className="mt-6">
-          {demoResult && (
-            <AlertBanner level={toAlertLevel(demoResult.level)} role="status">
-              <strong>{demoResult.title}:</strong> {demoResult.result}{" "}
-              <Link href="/ledger" className="underline">
-                Inspect in Ledger
-              </Link>
-            </AlertBanner>
-          )}
-          {demoError && <AlertBanner level="failed">{demoError}</AlertBanner>}
-        </div>
-
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <article className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Double-tap booking</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                Sends two concurrent calls for the same Intent. One booking call goes out,
-                one duplicate is blocked.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("double-tap")}
-              className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
-            >
-              {busy === "double-tap" ? "Running..." : "Run double-tap"}
-            </button>
-          </article>
-
-          <article className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Timeout after send</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                Drops the reply after creating an order ID. Saved as unknown with zero
-                automatic retries.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("timeout")}
-              className="w-full rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-panel transition hover:opacity-85 disabled:opacity-50"
-            >
-              {busy === "timeout" ? "Running..." : "Run timeout"}
-            </button>
-          </article>
-
-          <article className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Crash recovery</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                Leaves a pending row in Postgres and runs startup recovery. Flagged as
-                needs_human with zero calls.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("crash")}
-              className="w-full rounded-lg border border-border bg-panel px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface disabled:opacity-50"
-            >
-              {busy === "crash" ? "Running..." : "Run crash recovery"}
-            </button>
-          </article>
-        </div>
-      </section>
-
-      {/* Section 4: How Latch Handles a Booking */}
-      <section className="border-t border-border bg-panel py-16">
-        <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-          <div className="max-w-xl">
-            <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
-              How every booking moves through Latch
-            </h2>
-            <p className="mt-2 text-sm text-ink-muted">
-              Manual clicks and future chat requests both pass through the same Guard boundary.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PIPELINE_STEPS.map((step) => (
-              <div
-                key={step.title}
-                className="rounded-2xl border border-border bg-bg p-6"
-              >
+            <div className="rounded-xl border border-border-base bg-white p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-5">
+                <div className="flex items-center gap-2.5">
+                  <NotionLogoMark className="h-6 w-6" />
+                  <span className="text-[15px] font-semibold text-ink-strong">
+                    Live Postgres Ledger
+                  </span>
+                </div>
                 <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${step.stateClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium ${
+                    offline
+                      ? "bg-[#fef2f2] text-[#b91c1c]"
+                      : overview
+                      ? "bg-status-success-soft text-status-success"
+                      : "bg-surface-neutral text-ink-muted"
+                  }`}
                 >
-                  {step.state}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      offline
+                        ? "bg-status-error"
+                        : overview
+                        ? "bg-status-success"
+                        : "bg-accent"
+                    }`}
+                  />
+                  {offline
+                    ? "Backend offline"
+                    : overview
+                    ? `Mode: ${overview.adapter_mode}`
+                    : "Connecting..."}
                 </span>
-                <h3 className="mt-3 text-base font-bold text-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                  {step.detail}
-                </p>
+              </div>
+
+              <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {[
+                  { label: "Total actions", value: m ? String(m.total_actions) : "—" },
+                  { label: "Confirmed", value: m ? String(m.confirmed) : "—" },
+                  { label: "Unknown rate", value: m ? formatPercent(m.unknown_rate) : "—" },
+                  { label: "Median settle", value: m ? formatSeconds(m.median_settle_seconds) : "—" },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-xl border border-border-subtle bg-surface-muted p-4"
+                  >
+                    <div className="text-[12px] font-medium text-ink-muted">
+                      {stat.label}
+                    </div>
+                    <div className="mt-1.5 text-[28px] font-semibold tracking-[-0.02em] text-ink-strong tabular-nums">
+                      {stat.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 text-[13px] text-ink-muted">
+                <div className="flex items-center gap-2">
+                  <CheckCircleIcon className="h-[18px] w-[18px] shrink-0" />
+                  <span>
+                    Write-before-call invariant active · Single gate in{" "}
+                    <code className="font-mono text-[12px] text-ink-strong">
+                      app/guard.py
+                    </code>
+                  </span>
+                </div>
+                <Link
+                  href="/ledger"
+                  className="font-medium text-ink-strong hover:underline underline-offset-4"
+                >
+                  Inspect ledger &rarr;
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3-Column Problem Row */}
+        <section className="container-content section-space border-t border-border-subtle">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
+            {PROBLEMS.map((p) => (
+              <div key={p.title}>
+                <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink-strong">
+                  {p.title}
+                </h2>
+                <p className="text-body mt-2">{p.body}</p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Section 5: Direct Closing CTA */}
-      <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-ink px-8 py-12 text-panel">
-          <div className="max-w-xl">
-            <h2 className="text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-              Try a test booking locally
-            </h2>
-            <p className="mt-2 text-sm text-ink-inverse">
-              Pick a demo venue, book a free slot, and verify the permanent record in the
-              Ledger without making a real reservation.
-            </p>
+        {/* How It Works */}
+        <section className="container-content section-space border-t border-border-subtle">
+          <h2 className="text-heading max-w-[760px]">
+            Write first. Call once. Settle automatically.
+          </h2>
+
+          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {PIPELINE.map((item) => (
+              <div
+                key={item.name}
+                className="flex flex-col justify-between rounded-xl border border-border-base bg-surface-muted p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[12px] text-ink-subtle">
+                    {item.step}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${item.badge}`}
+                  >
+                    Active
+                  </span>
+                </div>
+                <div className="mt-5">
+                  <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-ink-strong">
+                    {item.name}
+                  </h3>
+                  <p className="text-body mt-1.5">{item.desc}</p>
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/book"
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-panel transition hover:bg-accent-hover"
-            >
-              Book a test table
+        </section>
+
+        {/* Endcap */}
+        <section className="container-content flex flex-col items-center justify-center border-t border-border-subtle py-20 text-center">
+          <h2 className="text-heading max-w-[600px]">
+            Every booking, exactly once.
+          </h2>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/proof" className="btn-primary">
+              Run the Fault Lab
             </Link>
-            <Link
-              href="/ledger"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-inverse-border px-5 text-sm font-semibold text-panel transition hover:bg-inverse-border"
-            >
-              Inspect the Ledger
+            <Link href="/ledger" className="btn-secondary">
+              View Ledger
             </Link>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
+
+      <Footer />
     </div>
   );
 }

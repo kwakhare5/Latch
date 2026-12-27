@@ -1,242 +1,205 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AlertBanner } from "@/components/AlertBanner";
-import { StatCard } from "@/components/StatCard";
-import { apiFetch, type ProofMetrics, type SessionStats } from "@/lib/api";
-import { formatPercent, toAlertLevel, type AdapterMode } from "@/lib/format";
-
-interface ProofPayload {
-  selected_adapter: AdapterMode;
-  metrics: ProofMetrics;
-  session_stats: SessionStats;
-  calls_per_confirmed: number | null;
-}
+import { useCallback, useEffect, useState } from "react";
+import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
+import {
+  api,
+  type FaultDemoResponse,
+  type ProofResponse,
+} from "@/lib/api";
+import { formatPercent, formatSeconds } from "@/lib/format";
 
 export default function ProofPage() {
-  const [adapter, setAdapter] = useState<AdapterMode>("stub");
-  const [data, setData] = useState<ProofPayload | null>(null);
-  const [demoFlash, setDemoFlash] = useState<{
-    title: string;
-    result: string;
-    level: string;
-  } | null>(null);
+  const [adapter, setAdapter] = useState<"stub" | "dineout">("stub");
+  const [proof, setProof] = useState<ProofResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [lastResult, setLastResult] = useState<FaultDemoResponse | null>(null);
 
-  async function loadProof(target: AdapterMode) {
+  const loadProof = useCallback(async (mode: "stub" | "dineout") => {
+    setLoading(true);
     setError(null);
     try {
-      const payload = await apiFetch<ProofPayload>(`/api/proof?adapter=${target}`);
-      setData(payload);
+      const data = await api.proof(mode);
+      setProof(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Backend offline.");
+      setError(err instanceof Error ? err.message : "Failed to load metrics.");
+    } finally {
+      setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadProof(adapter);
-  }, [adapter]);
+    loadProof(adapter);
+  }, [adapter, loadProof]);
 
-  async function runDemo(kind: "double-tap" | "timeout" | "crash") {
-    setBusy(kind);
+  async function runDemo(
+    key: "double-tap" | "timeout" | "crash",
+    fn: () => Promise<FaultDemoResponse>
+  ) {
+    setRunning(key);
     setError(null);
+    setLastResult(null);
     try {
-      const res = await apiFetch<{
-        title: string;
-        result: string;
-        level: string;
-      }>(`/api/proof/demo/${kind}`, { method: "POST" });
-      setDemoFlash(res);
-      setAdapter("stub");
+      const res = await fn();
+      setLastResult(res);
       await loadProof("stub");
+      setAdapter("stub");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Demo run failed.");
+      setError(err instanceof Error ? err.message : "Fault demo failed.");
     } finally {
-      setBusy(null);
+      setRunning(null);
     }
   }
 
-  const metrics = data?.metrics;
+  const m = proof?.metrics;
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-ink">
-            Proof
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Live Postgres metrics. Fault demos run in Stub Mode only.
-          </p>
+    <div className="min-h-screen bg-bg text-ink">
+      <Navbar />
+
+      <main className="container-content section-space">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-[640px]">
+            <h1 className="text-heading">Proof, not promises.</h1>
+            <p className="text-deck mt-3">
+              Break the booking flow on purpose. Watch Postgres hold.
+            </p>
+          </div>
+
+          {/* Adapter Toggle */}
+          <div className="inline-flex rounded-full border border-border-base bg-surface-muted p-1">
+            {(["stub", "dineout"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setAdapter(mode)}
+                className={`rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                  adapter === mode
+                    ? "bg-black text-white"
+                    : "text-ink-muted hover:text-ink-strong"
+                }`}
+              >
+                {mode === "stub" ? "Stub Demo" : "Real Dineout"}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="inline-flex rounded-full bg-surface p-1">
-          <button
-            type="button"
-            onClick={() => setAdapter("stub")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-              adapter === "stub" ? "bg-panel text-ink shadow-xs" : "text-ink-muted"
-            }`}
-          >
-            Stub Demo
-          </button>
-          <button
-            type="button"
-            onClick={() => setAdapter("dineout")}
-            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-              adapter === "dineout" ? "bg-panel text-ink shadow-xs" : "text-ink-muted"
-            }`}
-          >
-            Real Dineout
-          </button>
-        </div>
-      </div>
 
-      {demoFlash && (
-        <AlertBanner level={toAlertLevel(demoFlash.level)} role="status">
-          <strong>{demoFlash.title}:</strong> {demoFlash.result} ·{" "}
-          <Link href="/ledger" className="underline">
-            Ledger
-          </Link>
-        </AlertBanner>
-      )}
-
-      {error && <AlertBanner level="failed">{error}</AlertBanner>}
-
-      <section className="grid gap-4 tabular-nums sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          variant="muted"
-          label="Calls / confirmed"
-          value={
-            data?.calls_per_confirmed != null
-              ? data.calls_per_confirmed.toFixed(2)
-              : "—"
-          }
-          subtext={`${data?.session_stats.booking_calls ?? 0} calls / ${data?.session_stats.confirmed_this_session ?? 0} confirmed`}
-        />
-        <StatCard
-          variant="muted"
-          label="Duplicates blocked"
-          value={data?.session_stats.duplicates_blocked ?? 0}
-          valueClassName="text-info"
-        />
-        <StatCard
-          variant="muted"
-          label="Confirmed"
-          value={metrics?.confirmed ?? "—"}
-          valueClassName="text-ok"
-        />
-        <StatCard
-          variant="muted"
-          label="Unknown rate"
-          value={formatPercent(metrics?.unknown_rate, Boolean(metrics))}
-          subtext={`${metrics?.unknown ?? 0} unknown / ${metrics?.total_actions ?? 0} total`}
-        />
-        <StatCard
-          variant="muted"
-          label="Median settle"
-          value={
-            metrics?.median_settle_seconds != null
-              ? `${metrics.median_settle_seconds}s`
-              : "—"
-          }
-        />
-        <StatCard
-          variant="muted"
-          label="Needs human"
-          value={metrics?.needs_human ?? "—"}
-          valueClassName="text-warn"
-          subtext={`${metrics?.failed ?? 0} failed · ${metrics?.pending ?? 0} pending`}
-        />
-      </section>
-
-      <section className="mt-16">
-        <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-ink">
-          Fault Lab
-        </h2>
-        <p className="mt-1 mb-6 text-sm text-ink-muted">
-          Fresh slot every click. Run as often as you want.
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Double-Tap</h3>
-              <p className="mt-2 text-sm text-ink-muted">
-                Two taps, one intent. 1 call, 1 blocked.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("double-tap")}
-              className="w-full rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
-            >
-              {busy === "double-tap" ? "Firing..." : "Fire Double-Tap"}
-            </button>
-          </article>
-
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Timeout</h3>
-              <p className="mt-2 text-sm text-ink-muted">
-                Drops the reply. Saves <span className="font-mono text-xs text-warn">unknown</span>, 0 retries.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("timeout")}
-              className="w-full rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-panel transition hover:opacity-85 disabled:opacity-50"
-            >
-              {busy === "timeout" ? "Firing..." : "Fire Timeout"}
-            </button>
-          </article>
-
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-            <div>
-              <h3 className="text-lg font-bold text-ink">Crash</h3>
-              <p className="mt-2 text-sm text-ink-muted">
-                Leftover <span className="font-mono text-xs text-info">pending</span> becomes <span className="font-mono text-xs text-warn">needs_human</span>, 0 calls.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void runDemo("crash")}
-              className="w-full rounded-lg border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface disabled:opacity-50"
-            >
-              {busy === "crash" ? "Firing..." : "Fire Crash Recovery"}
-            </button>
-          </article>
-        </div>
-      </section>
-
-      <section className="mt-16 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-        <h2 className="mb-3 text-lg font-bold text-ink">Failures by Tool</h2>
-        {metrics && Object.keys(metrics.failures_by_tool).length > 0 ? (
-          <table className="w-full border-collapse text-left text-sm tabular-nums">
-            <thead>
-              <tr className="border-b border-border text-xs font-bold uppercase tracking-wider text-ink-subtle">
-                <th className="py-2">Tool</th>
-                <th className="py-2">Failed</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {Object.entries(metrics.failures_by_tool).map(([tool, count]) => (
-                <tr key={tool}>
-                  <td className="py-2 font-mono text-xs">{tool}</td>
-                  <td className="py-2 text-danger">{count}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-sm text-ink-subtle">
-            No failed Actions for <span className="font-mono text-xs">{adapter}</span>.
-          </p>
+        {error && (
+          <div className="mt-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#b91c1c]">
+            {error}
+          </div>
         )}
-      </section>
+
+        {/* Metrics Grid */}
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { label: "Total actions", value: m ? String(m.total_actions) : "—" },
+            { label: "Confirmed", value: m ? String(m.confirmed) : "—" },
+            { label: "Unknown rate", value: m ? formatPercent(m.unknown_rate) : "—" },
+            {
+              label: "Median settle",
+              value: m ? formatSeconds(m.median_settle_seconds) : "—",
+            },
+            {
+              label: "Duplicates blocked",
+              value: proof
+                ? String(proof.session_stats.duplicates_blocked)
+                : "—",
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl border border-border-base bg-surface-muted p-5"
+            >
+              <div className="text-[12px] font-medium text-ink-muted">
+                {stat.label}
+              </div>
+              <div className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-ink-strong tabular-nums">
+                {loading && !proof ? "—" : stat.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Last Fault Lab Output */}
+        {lastResult && (
+          <div className="mt-6 rounded-2xl border border-border-base bg-white p-5">
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-subtle">
+              {lastResult.title}
+            </div>
+            <p className="mt-1 text-[15px] font-medium text-ink-strong">
+              {lastResult.result}
+            </p>
+          </div>
+        )}
+
+        {/* Fault Lab (3 cards) */}
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
+            <div>
+              <h2 className="text-[18px] font-semibold text-ink-strong">
+                Double-click race
+              </h2>
+              <p className="text-body mt-2">
+                Fire two bookings at once.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={running !== null}
+              onClick={() => runDemo("double-tap", api.demoDoubleTap)}
+              className="btn-primary mt-8 w-full disabled:opacity-40"
+            >
+              {running === "double-tap" ? "Running..." : "Run test"}
+            </button>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
+            <div>
+              <h2 className="text-[18px] font-semibold text-ink-strong">
+                Timeout mid-flight
+              </h2>
+              <p className="text-body mt-2">
+                Simulate an unknown response.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={running !== null}
+              onClick={() => runDemo("timeout", api.demoTimeout)}
+              className="btn-primary mt-8 w-full disabled:opacity-40"
+            >
+              {running === "timeout" ? "Running..." : "Run test"}
+            </button>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
+            <div>
+              <h2 className="text-[18px] font-semibold text-ink-strong">
+                Crash recovery
+              </h2>
+              <p className="text-body mt-2">
+                Leftover <code className="font-mono text-[13px]">pending</code>{" "}
+                becomes <code className="font-mono text-[13px]">unknown</code>.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={running !== null}
+              onClick={() => runDemo("crash", api.demoCrash)}
+              className="btn-primary mt-8 w-full disabled:opacity-40"
+            >
+              {running === "crash" ? "Running..." : "Run test"}
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
     </div>
   );
 }

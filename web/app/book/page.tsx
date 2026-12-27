@@ -1,257 +1,290 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertBanner } from "@/components/AlertBanner";
-import { apiFetch, type ActionItem, type Restaurant, type Slot } from "@/lib/api";
+import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
+import { StatusBadge } from "@/components/StatusBadge";
+import {
+  api,
+  type BookResponse,
+  type Restaurant,
+  type Slot,
+} from "@/lib/api";
+import { formatActionLabel } from "@/lib/format";
+
+function getRestaurantId(r: Restaurant, idx: number): string {
+  return String(r.restaurant_id ?? r.id ?? `rest-${idx}`);
+}
+
+function getRestaurantName(r: Restaurant, idx: number): string {
+  return String(r.name ?? `Venue ${idx + 1}`);
+}
+
+function getSlotTime(s: Slot): string {
+  return String(s.slot_time ?? s.time ?? s.label ?? "20:00");
+}
 
 export default function BookPage() {
-  const [q, setQ] = useState("Indiranagar");
+  const [query, setQuery] = useState("Indiranagar");
   const [date, setDate] = useState("");
   const [guests, setGuests] = useState(2);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [userId, setUserId] = useState("demo_user");
-  const [selected, setSelected] = useState<Restaurant | null>(null);
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [booking, setBooking] = useState<ActionItem | null>(null);
-  const [deduplicated, setDeduplicated] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function search(query: string) {
-    setError(null);
-    try {
-      const data = await apiFetch<{
-        user_id: string;
-        restaurants: Restaurant[];
-      }>(`/api/restaurants?q=${encodeURIComponent(query)}`);
-      setUserId(data.user_id);
-      setRestaurants(data.restaurants);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Backend offline.");
-    }
-  }
 
   useEffect(() => {
     setDate(new Date().toISOString().slice(0, 10));
-    void search("Indiranagar");
   }, []);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [selectedRest, setSelectedRest] = useState<Restaurant | null>(null);
+  const [selectedRestId, setSelectedRestId] = useState<string>("");
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [booking, setBooking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<BookResponse | null>(null);
 
-  async function loadSlots(r: Restaurant) {
-    setSelected(r);
+  async function handleSearch(e?: React.FormEvent) {
+    e?.preventDefault();
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    setSelectedRest(null);
     setSlots([]);
+    setSelectedSlot("");
+    try {
+      const data = await api.restaurants(query.trim() || "Indiranagar");
+      if (!data.is_authenticated) {
+        setError("Log in with Swiggy first to search live venues.");
+        setRestaurants([]);
+        return;
+      }
+      setRestaurants(data.restaurants);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load venues.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePickRestaurant(r: Restaurant, idx: number) {
+    const id = getRestaurantId(r, idx);
+    setSelectedRest(r);
+    setSelectedRestId(id);
+    setSelectedSlot("");
+    setResult(null);
     setError(null);
     try {
-      const data = await apiFetch<{ restaurant: Restaurant; slots: Slot[] }>(
-        `/api/restaurants/${encodeURIComponent(r.id)}/slots?date=${encodeURIComponent(
-          date
-        )}&guests=${guests}`
-      );
+      const data = await api.slots(id, date, guests);
       setSlots(data.slots);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load slots.");
     }
   }
 
-  async function bookSlot(slot: Slot) {
-    if (!selected) return;
-    setBusy(true);
+  async function handleConfirm() {
+    if (!selectedRestId || !selectedSlot) return;
+    setBooking(true);
     setError(null);
+    setResult(null);
     try {
-      const data = await apiFetch<{ action: ActionItem; deduplicated: boolean }>(
-        "/api/book",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            restaurant_id: selected.id,
-            date,
-            slot_time: slot.time,
-            guests,
-          }),
-        }
-      );
-      setBooking(data.action);
-      setDeduplicated(data.deduplicated);
+      const res = await api.book({
+        restaurant_id: selectedRestId,
+        date,
+        slot_time: selectedSlot,
+        guests,
+      });
+      setResult(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Booking failed.");
     } finally {
-      setBusy(false);
+      setBooking(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-ink">
-            Book
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            As <span className="font-mono text-xs text-ink">{userId}</span>
+    <div className="min-h-screen bg-bg text-ink">
+      <Navbar />
+
+      <main className="container-content section-space">
+        <div className="max-w-[640px]">
+          <h1 className="text-heading">Book a table.</h1>
+          <p className="text-deck mt-3">
+            Free slots only. Protected by the Latch Guard.
           </p>
         </div>
-        <Link
-          href="/ledger"
-          className="rounded-full border border-border bg-bg px-5 py-2 text-sm font-semibold text-ink transition hover:bg-surface"
+
+        {/* Search Bar */}
+        <form
+          onSubmit={handleSearch}
+          className="mt-10 grid grid-cols-1 gap-3 rounded-2xl border border-border-base bg-surface-muted p-4 sm:grid-cols-[1fr_160px_110px_auto] sm:items-end"
         >
-          Ledger →
-        </Link>
-      </div>
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
+              Search venues
+            </span>
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Indiranagar"
+              className="h-11 w-full rounded-lg border border-border-base bg-white px-3.5 text-[14px] text-ink-strong outline-none focus:border-ink-strong"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
+              Date
+            </span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-11 w-full rounded-lg border border-border-base bg-white px-3 text-[14px] text-ink-strong outline-none focus:border-ink-strong"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
+              Guests
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={guests}
+              onChange={(e) => setGuests(Number(e.target.value))}
+              className="h-11 w-full rounded-lg border border-border-base bg-white px-3 text-[14px] text-ink-strong tabular-nums outline-none focus:border-ink-strong"
+            />
+          </label>
+          <button type="submit" disabled={loading} className="btn-primary h-11">
+            {loading ? "Searching..." : "Search venues"}
+          </button>
+        </form>
 
-      {booking && booking.status === "confirmed" && (
-        <AlertBanner level="confirmed">
-          <strong>✓ Confirmed</strong>
-          {deduplicated && " · Duplicate blocked. Showing your first booking."}
-          {" · "}
-          <span className="font-mono text-xs">{booking.vendor_order_id || "n/a"}</span>
-          {" · "}
-          <Link href="/ledger" className="underline">
-            Ledger
-          </Link>
-        </AlertBanner>
-      )}
-
-      {booking && (booking.status === "unknown" || booking.status === "pending") && (
-        <AlertBanner level="unknown">
-          <strong>Checking — don&apos;t book again.</strong>{" "}
-          {booking.needs_human
-            ? "Check Swiggy app or call 080-67466729."
-            : booking.vendor_order_id
-              ? `Order ID: ${booking.vendor_order_id}.`
-              : ""}{" "}
-          <Link href="/ledger" className="underline">
-            Ledger
-          </Link>
-        </AlertBanner>
-      )}
-
-      {booking && booking.status === "failed" && (
-        <AlertBanner level="failed">
-          <strong>Failed</strong> ·{" "}
-          {booking.failure_reason || "The provider rejected the request."}
-        </AlertBanner>
-      )}
-
-      {error && <AlertBanner level="failed">{error}</AlertBanner>}
-
-      <form
-        className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-panel p-4 shadow-xs"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void search(q);
-        }}
-      >
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search area or venue..."
-          aria-label="Area or venue"
-          className="min-w-[200px] flex-1 rounded-full border border-border bg-bg px-5 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
-          required
-        />
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          aria-label="Date"
-          className="rounded-full border border-border bg-bg px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
-          required
-        />
-        <input
-          type="number"
-          min={1}
-          max={12}
-          value={guests}
-          onChange={(e) => setGuests(Number(e.target.value))}
-          aria-label="Guests"
-          className="w-24 rounded-full border border-border bg-bg px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
-          required
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover"
-        >
-          Search
-        </button>
-      </form>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {restaurants.map((r) => (
-          <article
-            key={r.id}
-            className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs transition hover:border-accent-border"
-          >
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-sm font-extrabold text-bg">
-                  {r.name.slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">
-                    {r.name}
-                  </h2>
-                  <p className="text-xs text-ink-muted">
-                    {r.area} · {r.cuisine}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2 tabular-nums">
-                <span className="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink">
-                  {r.rating}★
-                </span>
-                {r.cost_for_two && (
-                  <span className="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink-muted">
-                    ₹{r.cost_for_two} for two
-                  </span>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadSlots(r)}
-              className="w-full rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-accent hover:text-panel"
-            >
-              View slots
-            </button>
-          </article>
-        ))}
-      </div>
-
-      {selected && (
-        <section className="mt-8 rounded-2xl border border-border bg-panel p-6 shadow-xs">
-          <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">
-            {selected.name}
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted tabular-nums">
-            {date} · {guests} guests
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            {slots.map((slot) =>
-              slot.deal_id ? (
-                <button
-                  key={`${slot.time}-${slot.deal_id}`}
-                  type="button"
-                  disabled
-                  className="cursor-not-allowed rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-subtle"
-                >
-                  {slot.time} · {slot.label} (Phase 4)
-                </button>
-              ) : (
-                <button
-                  key={slot.time}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void bookSlot(slot)}
-                  className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
-                >
-                  Book {slot.time}
-                </button>
-              )
-            )}
+        {error && (
+          <div className="mt-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#b91c1c]">
+            {error}
           </div>
-        </section>
-      )}
+        )}
+
+        {/* Booking Outcome */}
+        {result && (
+          <div className="mt-6 rounded-2xl border border-border-base bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                {result.deduplicated && (
+                  <div className="text-[13px] font-medium text-status-warning">
+                    Duplicate blocked. Showing your first booking.
+                  </div>
+                )}
+                <div className="text-[16px] font-semibold text-ink-strong">
+                  {formatActionLabel(result.action)}
+                </div>
+                <div className="font-mono text-[12px] text-ink-muted">
+                  key: {result.action.idempotency_key}
+                </div>
+              </div>
+              <StatusBadge
+                status={result.action.status}
+                needsHuman={result.action.needs_human}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Venues Grid */}
+        {restaurants.length > 0 && (
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {restaurants.map((r, idx) => {
+              const id = getRestaurantId(r, idx);
+              const active = id === selectedRestId;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => handlePickRestaurant(r, idx)}
+                  className={`rounded-2xl border p-5 text-left transition-colors ${
+                    active
+                      ? "border-ink-strong bg-surface-neutral"
+                      : "border-border-base bg-white hover:bg-surface-muted"
+                  }`}
+                >
+                  <div className="text-[16px] font-semibold text-ink-strong">
+                    {getRestaurantName(r, idx)}
+                  </div>
+                  <div className="mt-1 text-[13px] text-ink-muted">
+                    {String(r.locality ?? r.area ?? r.cuisine ?? "Dineout venue")}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Slot Picker */}
+        {selectedRest && (
+          <div className="mt-10 rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-[18px] font-semibold text-ink-strong">
+                  Pick a slot
+                </h2>
+                <p className="mt-1 text-[14px] text-ink-muted">
+                  {String(selectedRest.name ?? selectedRestId)} · {date} ·{" "}
+                  {guests} guests
+                </p>
+              </div>
+              <span className="rounded-full bg-surface-hover px-3 py-1 text-[12px] font-medium text-ink-muted">
+                Paid UPI (Phase 4)
+              </span>
+            </div>
+
+            {slots.length === 0 ? (
+              <p className="mt-6 text-[14px] text-ink-muted">
+                No free slots returned for this date.
+              </p>
+            ) : (
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {slots.map((s, idx) => {
+                  const time = getSlotTime(s);
+                  const active = time === selectedSlot;
+                  return (
+                    <button
+                      key={`${time}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedSlot(time)}
+                      className={`rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
+                        active
+                          ? "bg-black text-white"
+                          : "border border-border-base bg-white text-ink-strong hover:bg-surface-neutral"
+                      }`}
+                    >
+                      {time}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={!selectedSlot || booking}
+                onClick={handleConfirm}
+                className="btn-primary disabled:opacity-40"
+              >
+                {booking ? "Locking intent..." : "Confirm free booking"}
+              </button>
+              <button
+                type="button"
+                disabled
+                className="btn-secondary cursor-not-allowed opacity-50"
+              >
+                Paid UPI (Phase 4)
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <Footer />
     </div>
   );
 }

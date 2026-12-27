@@ -1,41 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertBanner } from "@/components/AlertBanner";
+import { useCallback, useEffect, useState } from "react";
+import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
 import { StatusBadge } from "@/components/StatusBadge";
-import { apiFetch, type ActionItem } from "@/lib/api";
-import { formatTimestamp, toAlertLevel } from "@/lib/format";
+import { api, type LedgerAction } from "@/lib/api";
+import { formatActionLabel, formatTimestamp } from "@/lib/format";
 
 export default function LedgerPage() {
-  const [actions, setActions] = useState<ActionItem[]>([]);
-  const [flash, setFlash] = useState<{ msg: string; level: string } | null>(null);
+  const [actions, setActions] = useState<LedgerAction[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  async function loadLedger() {
+  const loadLedger = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
-      const data = await apiFetch<{ actions: ActionItem[] }>("/api/ledger");
+      const data = await api.ledger();
       setActions(data.actions);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Backend offline.");
+      setError(err instanceof Error ? err.message : "Failed to load ledger.");
+    } finally {
+      setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    void loadLedger();
   }, []);
 
-  async function checkStatus(id: string) {
-    setCheckingId(id);
-    setFlash(null);
+  useEffect(() => {
+    loadLedger();
+  }, [loadLedger]);
+
+  async function handleCheck(actionId: string) {
+    setCheckingId(actionId);
+    setNotice(null);
     setError(null);
     try {
-      const data = await apiFetch<{ message: string; level: string }>(
-        `/api/ledger/${encodeURIComponent(id)}/check`,
-        { method: "POST" }
-      );
-      setFlash({ msg: data.message, level: data.level });
+      const res = await api.checkLedgerAction(actionId);
+      setNotice(res.message ?? "Status updated.");
       await loadLedger();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Status check failed.");
@@ -45,111 +47,121 @@ export default function LedgerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-ink">
-            Ledger
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Permanent history. <strong>0</strong> provider calls on load.
-          </p>
+    <div className="min-h-screen bg-bg text-ink">
+      <Navbar />
+
+      <main className="container-content section-space">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-[640px]">
+            <h1 className="text-heading">Permanent ledger.</h1>
+            <p className="text-deck mt-3">
+              Zero provider calls on load. Every intent stays in Postgres.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={loadLedger}
+            className="btn-secondary"
+          >
+            Refresh
+          </button>
         </div>
-        <span className="rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-ink-muted tabular-nums">
-          {actions.length} Actions
-        </span>
-      </div>
 
-      {flash && (
-        <AlertBanner level={toAlertLevel(flash.level)} role="status" className="font-medium">
-          {flash.msg}
-        </AlertBanner>
-      )}
+        {notice && (
+          <div className="mt-6 rounded-xl border border-[#a7f3d0] bg-status-success-soft px-4 py-3 text-[14px] text-status-success">
+            {notice}
+          </div>
+        )}
 
-      {error && <AlertBanner level="failed">{error}</AlertBanner>}
+        {error && (
+          <div className="mt-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#b91c1c]">
+            {error}
+          </div>
+        )}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-panel shadow-xs">
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-border bg-surface text-xs font-bold uppercase tracking-wider text-ink-subtle">
-              <th className="px-5 py-3">Status</th>
-              <th className="px-5 py-3">Adapter</th>
-              <th className="px-5 py-3">Order / Key</th>
-              <th className="px-5 py-3">Checks</th>
-              <th className="px-5 py-3">Notes</th>
-              <th className="px-5 py-3">Updated</th>
-              <th className="px-5 py-3">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border tabular-nums">
-            {actions.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-5 py-10 text-ink-subtle">
-                  No Actions yet. Book a table or run Fault Lab.
-                </td>
+        <div className="mt-10 overflow-x-auto rounded-2xl border border-border-base bg-white">
+          <table className="w-full min-w-[720px] border-collapse text-left text-[14px]">
+            <thead>
+              <tr className="border-b border-border-subtle bg-surface-muted text-[12px] font-medium text-ink-muted">
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5">State message</th>
+                <th className="px-5 py-3.5">Adapter</th>
+                <th className="px-5 py-3.5">Checks</th>
+                <th className="px-5 py-3.5">Created</th>
+                <th className="px-5 py-3.5 text-right">Action</th>
               </tr>
-            ) : (
-              actions.map((a) => (
-                <tr key={a.id} className="align-top transition hover:bg-surface">
-                  <td className="px-5 py-4">
-                    <StatusBadge status={a.status} needsHuman={a.needs_human} />
-                  </td>
-                  <td className="px-5 py-4">
-                    <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-muted">
-                      {a.adapter}
-                    </span>
-                  </td>
-                  <td className="px-5 py-4 font-mono text-xs">
-                    <div className={a.vendor_order_id ? "text-ink" : "text-ink-inverse"}>
-                      {a.vendor_order_id || "no orderId"}
-                    </div>
-                    <div className="text-ink-subtle">{a.idempotency_key}</div>
-                  </td>
-                  <td className="px-5 py-4 text-ink-muted">{a.check_count} / 7</td>
-                  <td className="px-5 py-4">
-                    {a.status === "unknown" && (
-                      <div className="font-semibold text-ink">
-                        Checking — don&apos;t book again.
-                      </div>
-                    )}
-                    {a.needs_human && (
-                      <div className="text-xs text-ink-muted">
-                        Check Swiggy app or call <span className="font-mono">080-67466729</span>.
-                      </div>
-                    )}
-                    {a.failure_reason && (
-                      <div className="text-xs text-ink-subtle">{a.failure_reason}</div>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-ink-subtle">
-                    {formatTimestamp(a.updated_at)}
-                  </td>
-                  <td className="px-5 py-4">
-                    {a.status === "unknown" && a.vendor_order_id && a.check_count < 7 ? (
-                      <button
-                        type="button"
-                        disabled={checkingId === a.id}
-                        onClick={() => void checkStatus(a.id)}
-                        className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
-                      >
-                        {checkingId === a.id ? "Checking..." : "Check Status"}
-                      </button>
-                    ) : (
-                      <span className="text-xs text-ink-inverse">
-                        {a.status === "unknown" && !a.vendor_order_id
-                          ? "No order ID"
-                          : a.status === "unknown" && a.check_count >= 7
-                            ? "Max checks"
-                            : "—"}
-                      </span>
-                    )}
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-ink-muted"
+                  >
+                    Loading ledger...
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : actions.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="px-5 py-10 text-center text-ink-muted"
+                  >
+                    No actions yet. Run the Fault Lab or book a table.
+                  </td>
+                </tr>
+              ) : (
+                actions.map((a) => (
+                  <tr
+                    key={a.id}
+                    className="border-b border-border-subtle last:border-b-0 hover:bg-surface-muted/60"
+                  >
+                    <td className="px-5 py-4 align-middle">
+                      <StatusBadge
+                        status={a.status}
+                        needsHuman={a.needs_human}
+                      />
+                    </td>
+                    <td className="px-5 py-4 align-middle">
+                      <div className="font-medium text-ink-strong">
+                        {formatActionLabel(a)}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] text-ink-subtle">
+                        {a.idempotency_key}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 align-middle font-mono text-[12px] text-ink-muted">
+                      {a.adapter}
+                    </td>
+                    <td className="px-5 py-4 align-middle tabular-nums text-ink-muted">
+                      {a.check_count}
+                    </td>
+                    <td className="px-5 py-4 align-middle tabular-nums text-[13px] text-ink-muted">
+                      {formatTimestamp(a.created_at)}
+                    </td>
+                    <td className="px-5 py-4 text-right align-middle">
+                      {a.status === "unknown" && !a.needs_human ? (
+                        <button
+                          type="button"
+                          disabled={checkingId === a.id}
+                          onClick={() => handleCheck(a.id)}
+                          className="btn-sm bg-black text-white hover:bg-[rgba(0,0,0,0.8)] disabled:opacity-40"
+                        >
+                          {checkingId === a.id ? "Checking..." : "Check status"}
+                        </button>
+                      ) : (
+                        <span className="text-[12px] text-ink-subtle">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </main>
+
+      <Footer />
     </div>
   );
 }

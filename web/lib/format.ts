@@ -1,45 +1,43 @@
-export type AdapterMode = "stub" | "dineout";
+import type { LedgerAction } from "./api";
 
-export type AlertLevel = "confirmed" | "unknown" | "failed" | "info";
-
-export type AdapterModeState = {
-  label: string;
-  dotClass: string;
-};
-
-export function formatPercent(
-  rate: number | null | undefined,
-  hasMetrics = false
-): string {
-  if (rate != null) {
-    return `${(rate * 100).toFixed(1)}%`;
+export function formatActionLabel(action: LedgerAction): string {
+  if (action.needs_human) {
+    return "Check Swiggy app or call 080-67466729.";
   }
-  return hasMetrics ? "0.0%" : "—";
+  if (action.status === "confirmed") {
+    return action.vendor_order_id
+      ? `✓ Confirmed · ${action.vendor_order_id}`
+      : "✓ Confirmed";
+  }
+  if (action.status === "unknown") {
+    return "Checking — don't book again.";
+  }
+  if (action.status === "failed") {
+    return action.failure_reason
+      ? `Failed · ${action.failure_reason}`
+      : "Failed";
+  }
+  return "Pending";
 }
 
 export function formatTimestamp(iso: string): string {
-  return iso.slice(0, 19).replace("T", " ");
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
-export function toAlertLevel(level: string): AlertLevel {
-  if (level === "confirmed" || level === "failed" || level === "info") {
-    return level;
-  }
-  return "unknown";
+export function formatPercent(rate: number | null): string {
+  if (rate === null || Number.isNaN(rate)) return "—";
+  return `${(rate * 100).toFixed(1)}%`;
 }
 
-export function getAdapterModeDisplay(
-  mode: AdapterMode | null,
-  offline: boolean
-): AdapterModeState {
-  if (offline) {
-    return { label: "Offline", dotClass: "bg-danger-dot" };
-  }
-  if (!mode) {
-    return { label: "Connecting", dotClass: "bg-ink-inverse" };
-  }
-  if (mode === "dineout") {
-    return { label: "Live Mode", dotClass: "bg-info-dot animate-pulse-dot" };
-  }
-  return { label: "Stub Mode", dotClass: "bg-ok-dot animate-pulse-dot" };
+export function formatSeconds(secs: number | null): string {
+  if (secs === null || Number.isNaN(secs)) return "—";
+  return `${secs.toFixed(1)}s`;
 }

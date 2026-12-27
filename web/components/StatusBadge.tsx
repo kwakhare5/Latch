@@ -1,51 +1,47 @@
-import type { ActionItem } from "@/lib/api";
+import type { ActionStatus } from "@/lib/api";
 
 interface StatusBadgeProps {
-  status: ActionItem["status"];
+  status: ActionStatus;
   needsHuman?: boolean;
 }
 
-const STATUS_STYLES: Record<
-  ActionItem["status"],
-  { className: string; label: string }
-> = {
-  confirmed: {
-    className: "bg-ok-soft text-ok",
-    label: "✓ Confirmed",
-  },
-  unknown: {
-    className: "bg-warn-soft text-warn",
-    label: "unknown",
-  },
-  pending: {
-    className: "bg-info-soft text-info",
-    label: "pending",
-  },
-  failed: {
-    className: "bg-danger-soft text-danger",
-    label: "Failed",
-  },
-  superseded: {
-    className: "bg-surface text-ink-muted",
-    label: "superseded",
-  },
-};
-
-export function StatusBadge({ status, needsHuman = false }: StatusBadgeProps) {
-  const style = STATUS_STYLES[status];
-
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <span
-        className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${style.className}`}
-      >
-        {style.label}
+export function StatusBadge({ status, needsHuman }: StatusBadgeProps) {
+  if (needsHuman) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-[12px] font-medium text-status-warning">
+        <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+        needs_human
       </span>
-      {needsHuman && (
-        <span className="font-mono text-xs font-semibold text-warn">
-          needs_human
-        </span>
-      )}
-    </div>
+    );
+  }
+  if (status === "confirmed") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-soft px-2.5 py-0.5 text-[12px] font-medium text-status-success">
+        <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
+        confirmed
+      </span>
+    );
+  }
+  if (status === "unknown") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-[12px] font-medium text-status-warning">
+        <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+        unknown
+      </span>
+    );
+  }
+  if (status === "failed") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-[#b91c1c]">
+        <span className="h-1.5 w-1.5 rounded-full bg-status-error" />
+        failed
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-neutral px-2.5 py-0.5 text-[12px] font-medium text-ink-muted">
+      <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+      pending
+    </span>
   );
 }

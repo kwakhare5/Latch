@@ -1,13 +1,15 @@
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
-export interface ActionItem {
+export type ActionStatus = "pending" | "unknown" | "confirmed" | "failed";
+
+export interface LedgerAction {
   id: string;
   user_id: string;
-  adapter: string;
+  adapter: "stub" | "dineout" | string;
   tool_name: string;
   idempotency_key: string;
-  status: "pending" | "confirmed" | "unknown" | "failed" | "superseded";
+  status: ActionStatus;
   vendor_order_id: string | null;
   cart_key: string | null;
   amount_inr: number | null;
@@ -28,43 +30,147 @@ export interface ProofMetrics {
   needs_human: number;
   unknown_rate: number | null;
   median_settle_seconds: number | null;
-  failures_by_tool: Record<string, number>;
+  failures_by_tool: Array<{ tool_name: string; count: number }>;
+}
+
+export interface OverviewResponse {
+  adapter_mode: "stub" | "dineout" | string;
+  metrics: ProofMetrics;
 }
 
 export interface Restaurant {
-  id: string;
-  name: string;
-  area: string;
-  cuisine: string;
-  rating: number;
+  id?: string;
+  restaurant_id?: string;
+  name?: string;
+  cuisine?: string;
+  area?: string;
+  locality?: string;
+  rating?: number;
   cost_for_two?: number;
+  is_free?: boolean;
+  [key: string]: unknown;
 }
 
 export interface Slot {
-  time: string;
-  deal_id: string;
-  label: string;
-  amount_inr?: number;
+  time?: string;
+  slot_time?: string;
+  label?: string;
+  available?: boolean;
+  is_free?: boolean;
+  fee_inr?: number;
+  [key: string]: unknown;
 }
 
-export interface SessionStats {
-  duplicates_blocked: number;
-  booking_calls: number;
-  confirmed_this_session: number;
+export interface RestaurantsResponse {
+  adapter_mode: string;
+  user_id: string;
+  is_authenticated: boolean;
+  restaurants: Restaurant[];
+  error?: string;
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+export interface SlotsResponse {
+  restaurant: Restaurant;
+  slots: Slot[];
+  error?: string;
+}
+
+export interface BookResponse {
+  action: LedgerAction;
+  deduplicated: boolean;
+  error?: string;
+}
+
+export interface LedgerResponse {
+  adapter_mode: string;
+  actions: LedgerAction[];
+}
+
+export interface LedgerCheckResponse {
+  action?: LedgerAction;
+  message?: string;
+  level?: "confirmed" | "failed" | "unknown";
+  error?: string;
+}
+
+export interface ProofResponse {
+  adapter_mode: string;
+  selected_adapter: "stub" | "dineout";
+  metrics: ProofMetrics;
+  session_stats: {
+    duplicates_blocked: number;
+    booking_calls: number;
+    confirmed_this_session: number;
+  };
+  calls_per_confirmed: number | null;
+}
+
+export interface FaultDemoResponse {
+  title: string;
+  level: "confirmed" | "unknown" | "failed";
+  result: string;
+  calls_made?: number;
+  deduped_count?: number;
+  action?: LedgerAction;
+  error?: string;
+}
+
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
+    credentials: "include",
     cache: "no-store",
+    ...init,
     headers: {
       "Content-Type": "application/json",
-      ...(init?.headers || {}),
+      ...(init?.headers ?? {}),
     },
   });
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
-  return data as T;
+  return data;
 }
+
+export const api = {
+  overview: () => fetchJson<OverviewResponse>("/api/overview"),
+  restaurants: (q: string) =>
+    fetchJson<RestaurantsResponse>(
+      `/api/restaurants?q=${encodeURIComponent(q)}`
+    ),
+  slots: (restaurantId: string, date: string, guests: number) =>
+    fetchJson<SlotsResponse>(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}/slots?date=${encodeURIComponent(
+        date
+      )}&guests=${guests}`
+    ),
+  book: (body: {
+    restaurant_id: string;
+    date: string;
+    slot_time: string;
+    guests: number;
+  }) =>
+    fetchJson<BookResponse>("/api/book", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  ledger: () => fetchJson<LedgerResponse>("/api/ledger"),
+  checkLedgerAction: (actionId: string) =>
+    fetchJson<LedgerCheckResponse>(`/api/ledger/${actionId}/check`, {
+      method: "POST",
+    }),
+  proof: (adapter: "stub" | "dineout") =>
+    fetchJson<ProofResponse>(`/api/proof?adapter=${adapter}`),
+  demoDoubleTap: () =>
+    fetchJson<FaultDemoResponse>("/api/proof/demo/double-tap", {
+      method: "POST",
+    }),
+  demoTimeout: () =>
+    fetchJson<FaultDemoResponse>("/api/proof/demo/timeout", {
+      method: "POST",
+    }),
+  demoCrash: () =>
+    fetchJson<FaultDemoResponse>("/api/proof/demo/crash", {
+      method: "POST",
+    }),
+};
