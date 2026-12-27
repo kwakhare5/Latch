@@ -32,8 +32,8 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 
 - [x] **Task 3.1:** Build `app/settler.py` (in-process backoff `10s → 30s → 1m → 2m`, max 7 checks, `429 Retry-After` handling, `needs_human` flagging, manual Check Status handler).
   - _Verification:_ Stub `unknown` rows with `orderId` settle cleanly without calling `place_booking`.
-- [x] **Task 3.2:** Update `app/main.py` and add `app/templates/` for the 3 plain HTML/CSS views: View 1 (Manual Book with `demo_user` in `stub` mode), View 2 (Ledger — 0 provider calls on load), and View 3 (Proof & Demo with `Stub Demo` / `Real Dineout` toggle and 3 demo buttons locked to `StubAdapter`).
-  - _Verification:_ `pytest -v` passes (`13 passed in 3.41s`); all 3 views return `200`, `/ledger` makes 0 provider calls on load, and all 3 demo buttons pass repeatedly on `StubAdapter`.
+- [x] **Task 3.2:** Split FastAPI JSON API routes (`app/api/{deps,auth,booking,ledger,proof}.py`) and build the Next.js UI in `web/` (`Overview`, `Book` with `demo_user` in `stub` mode, `Ledger` — 0 provider calls on load, `Proof` with `Stub Demo` / `Real Dineout` toggle and 3 demo buttons locked to `StubAdapter`).
+  - _Verification:_ Legacy Jinja2 HTML UI removed; `pytest -v` passes (`13 passed`) and `web/` builds cleanly.
 
 ---
 

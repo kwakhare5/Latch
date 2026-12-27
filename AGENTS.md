@@ -7,7 +7,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Out of scope (v1): Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
 
 ## Stack and commands
-- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `jinja2`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Manrope) in `web/`.
+- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Manrope) in `web/`.
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
@@ -37,7 +37,8 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Never swap to or modify the production Neon DB, push, or deploy without explicit user approval.
 
 ## Folder map and doc map
-- `app/`: FastAPI backend (`main.py`, `auth.py`, `db.py`, `guard.py`, `settler.py`, `llm.py`, `adapters/`, `templates/`)
+- `app/`: FastAPI backend (`main.py`, `api/`, `auth.py`, `db.py`, `guard.py`, `settler.py`, `llm.py`, `adapters/`)
+- `web/`: Next.js frontend (`app/`, `components/`, `lib/`)
 - `tests/`: Proof tests T1–T9 (`test_guard_proof.py`)
 - `docs/adr/`: Architectural Decision Records (`0001`, `0002`, `0003`)
 - `.scratch/latch-v1/`: Active feature spec and ticket tracker
