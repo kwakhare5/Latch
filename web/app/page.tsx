@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { StatCard } from "@/components/StatCard";
 import { apiFetch, type ProofMetrics } from "@/lib/api";
+import { formatPercent } from "@/lib/format";
 
 export default function LandingPage() {
   const [metrics, setMetrics] = useState<ProofMetrics | null>(null);
@@ -17,12 +19,7 @@ export default function LandingPage() {
       .catch(() => setOffline(true));
   }, []);
 
-  const unknownPct =
-    metrics && metrics.unknown_rate !== null
-      ? `${(metrics.unknown_rate * 100).toFixed(1)}%`
-      : metrics
-        ? "0.0%"
-        : "—";
+  const unknownPct = formatPercent(metrics?.unknown_rate, Boolean(metrics));
 
   return (
     <div className="bg-white">
@@ -190,30 +187,10 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4 tabular-nums lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#ebebeb] bg-white p-6">
-              <div className="text-[13px] font-semibold text-[#737373]">Confirmed</div>
-              <div className="mt-2 text-[42px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-                {metrics ? metrics.confirmed : "—"}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#ebebeb] bg-white p-6">
-              <div className="text-[13px] font-semibold text-[#737373]">Unknown rate</div>
-              <div className="mt-2 text-[42px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-                {unknownPct}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#ebebeb] bg-white p-6">
-              <div className="text-[13px] font-semibold text-[#737373]">Needs human</div>
-              <div className="mt-2 text-[42px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-                {metrics ? metrics.needs_human : "—"}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#ebebeb] bg-white p-6">
-              <div className="text-[13px] font-semibold text-[#737373]">Total attempts</div>
-              <div className="mt-2 text-[42px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-                {metrics ? metrics.total_actions : "—"}
-              </div>
-            </div>
+            <StatCard label="Confirmed" value={metrics ? metrics.confirmed : "—"} />
+            <StatCard label="Unknown rate" value={unknownPct} />
+            <StatCard label="Needs human" value={metrics ? metrics.needs_human : "—"} />
+            <StatCard label="Total attempts" value={metrics ? metrics.total_actions : "—"} />
           </div>
         </div>
       </section>
