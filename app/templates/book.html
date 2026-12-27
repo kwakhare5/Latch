@@ -3,7 +3,7 @@
   <h1>Book a Table</h1>
   <p class="muted">
     Signed in as <span class="mono">{{ user_id }}</span>
-    {% if adapter_mode == 'dineout' %}
+    {% if adapter_mode == 'dineout' and is_authenticated %}
       &middot; <a href="/auth/logout" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Log out</a>
     {% endif %}
   </p>
@@ -11,7 +11,7 @@
   {% if adapter_mode == 'dineout' and not is_authenticated %}
     <div class="card">
       <h2>Connect Swiggy Dineout</h2>
-      <p>Live Mode requires your Swiggy OAuth session. Latch never falls back to Stub Mode.</p>
+      <p class="muted">Live Mode needs your Swiggy OAuth session. Latch never falls back to Stub Mode.</p>
       <a class="btn primary" href="/auth/login">Log in with Swiggy</a>
     </div>
   {% else %}
@@ -19,16 +19,16 @@
       {% if flash_action.status == 'confirmed' %}
         <div class="banner confirmed" role="status">
           <strong>&#10003; Confirmed</strong>
-          {% if flash_deduplicated %}(duplicate tap blocked — existing booking returned){% endif %}
+          {% if flash_deduplicated %}&middot; Duplicate blocked. Showing your first booking.{% endif %}
           &middot; Order ID: <span class="mono">{{ flash_action.vendor_order_id or 'n/a' }}</span>
           &middot; <a href="/ledger">View in Ledger</a>
         </div>
       {% elif flash_action.status in ('unknown', 'pending') %}
         <div class="banner unknown" role="alert">
-          <strong>Checking with Swiggy—do not book again.</strong>
-          {% if flash_deduplicated %}(duplicate tap blocked){% endif %}
+          <strong>Checking — don't book again.</strong>
+          {% if flash_deduplicated %}Duplicate blocked. Showing your first booking.{% endif %}
           {% if flash_action.needs_human %}
-            Please check the Swiggy app or call <span class="mono">080-67466729</span>.
+            Check Swiggy app or call <span class="mono">080-67466729</span>.
           {% elif flash_action.vendor_order_id %}
             Order ID: <span class="mono">{{ flash_action.vendor_order_id }}</span>.
           {% endif %}
@@ -37,7 +37,7 @@
         </div>
       {% elif flash_action.status == 'failed' %}
         <div class="banner failed" role="alert">
-          <strong>Booking failed.</strong>
+          <strong>Failed</strong> &middot;
           {{ flash_action.failure_reason or 'The provider rejected the request.' }}
           &middot; <a href="/ledger">View in Ledger</a>
         </div>
@@ -48,7 +48,7 @@
 
     <section class="card">
       <h2>Find a Restaurant</h2>
-      <form class="form-row" method="get" action="/">
+      <form class="form-row" method="get" action="/book">
         <label>
           Area or venue
           <input type="text" name="q" value="{{ q }}" required />
@@ -73,14 +73,14 @@
             <article class="card">
               <h3>{{ r.name }}</h3>
               <p class="muted">{{ r.area }} &middot; {{ r.cuisine }} &middot; {{ r.rating }}&#9733;</p>
-              <a class="btn" href="/?q={{ q | urlencode }}&date={{ date | urlencode }}&guests={{ guests }}&restaurant_id={{ r.id | urlencode }}">
+              <a class="btn" href="/book?q={{ q | urlencode }}&date={{ date | urlencode }}&guests={{ guests }}&restaurant_id={{ r.id | urlencode }}">
                 View slots
               </a>
             </article>
           {% endfor %}
         </div>
       {% else %}
-        <p class="muted">No restaurants matched your search.</p>
+        <p class="muted">No restaurants matched. Try another area.</p>
       {% endif %}
     </section>
 
@@ -108,7 +108,7 @@
             {% endfor %}
           </div>
         {% else %}
-          <p class="muted">No slots available for this date. Try shifting the date or party size.</p>
+          <p class="muted">No slots left for this date. Shift the date or party size.</p>
         {% endif %}
       </section>
     {% endif %}

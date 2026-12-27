@@ -175,8 +175,15 @@ def test_three_views_booking_manual_check_and_demos():
             stub: StubAdapter = app.state.stub_adapter
             stub.calls.clear()
 
-            # View 1 loads with restaurant list and disabled Paid UPI slot.
-            r1 = client.get("/?q=Indiranagar&restaurant_id=rest-truffles")
+            # Landing page loads with hero copy and zero adapter calls.
+            r0 = client.get("/")
+            assert r0.status_code == 200
+            assert "Book once. Never twice." in r0.text
+            assert "Manrope" in r0.text
+            assert len(stub.calls) == 0
+
+            # Book view loads with restaurant list and disabled Paid UPI slot.
+            r1 = client.get("/book?q=Indiranagar&restaurant_id=rest-truffles")
             assert r1.status_code == 200
             assert "Truffles Indiranagar" in r1.text
             assert "Paid UPI (Phase 4)" in r1.text

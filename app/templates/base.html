@@ -4,19 +4,31 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{ title }} — Latch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="#0f172a" />
+            <path d="M8.5 11V8.75a3.5 3.5 0 0 1 7 0V11" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
+            <rect x="7" y="11" width="10" height="6.5" rx="2" fill="#3b82f6" />
+          </svg>
           <span>Latch</span>
           <span class="mode-pill {% if adapter_mode == 'dineout' %}live{% endif %}">
             {% if adapter_mode == 'stub' %}Stub Mode{% else %}Live Mode{% endif %}
           </span>
         </a>
         <nav class="main-nav" aria-label="Primary">
-          <a href="/" class="{% if active_tab == 'book' %}active{% endif %}">Book</a>
+          <a href="/" class="{% if active_tab == 'home' %}active{% endif %}">Overview</a>
+          <a href="/book" class="{% if active_tab == 'book' %}active{% endif %}">Book</a>
           <a href="/ledger" class="{% if active_tab == 'ledger' %}active{% endif %}">Ledger</a>
           <a href="/proof" class="{% if active_tab == 'proof' %}active{% endif %}">Proof &amp; Demo</a>
         </nav>
@@ -25,5 +37,11 @@
     <main class="container">
       {% block content %}{% endblock %}
     </main>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>Latch &middot; Exactly-once guard for Swiggy Dineout MCP &middot; {% if adapter_mode == 'stub' %}Stub Mode{% else %}Live Mode{% endif %}</span>
+        <span class="muted">Single gate. Permanent ledger.</span>
+      </div>
+    </footer>
   </body>
 </html>

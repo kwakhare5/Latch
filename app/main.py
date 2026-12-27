@@ -133,6 +133,23 @@ def health() -> JSONResponse:
 
 
 @app.get("/", response_class=HTMLResponse)
+def landing_view(request: Request):
+    _ensure_state(request.app)
+    # Zero external provider calls on Landing load.
+    metrics = get_proof_metrics(settings.database_url, adapter=settings.adapter_mode)
+    return templates.TemplateResponse(
+        request=request,
+        name="landing.html",
+        context={
+            "title": "Book once. Never twice.",
+            "active_tab": "home",
+            "adapter_mode": settings.adapter_mode,
+            "metrics": metrics,
+        },
+    )
+
+
+@app.get("/book", response_class=HTMLResponse)
 async def book_view(
     request: Request,
     q: str = Query(default="Indiranagar"),
@@ -204,11 +221,11 @@ async def book_submit(
     _ensure_state(request.app)
     user_id, adapter, is_authenticated = _current_user_and_adapter(request)
     if not is_authenticated or adapter is None:
-        return RedirectResponse(url="/?error=Please+log+in+with+Swiggy+first.", status_code=303)
+        return RedirectResponse(url="/book?error=Please+log+in+with+Swiggy+first.", status_code=303)
 
     if settings.adapter_mode != "stub":
         return RedirectResponse(
-            url="/?error=Live+Dineout+booking+writes+are+not+enabled+until+Phase+6.",
+            url="/book?error=Live+Dineout+booking+writes+are+not+enabled+until+Phase+6.",
             status_code=303,
         )
 
@@ -240,7 +257,7 @@ async def book_submit(
             "deduped": "1" if outcome.deduplicated else "0",
         }
     )
-    return RedirectResponse(url=f"/?{params}", status_code=303)
+    return RedirectResponse(url=f"/book?{params}", status_code=303)
 
 
 @app.get("/ledger", response_class=HTMLResponse)
@@ -502,7 +519,7 @@ def auth_callback(code: str = Query(...), state: str = Query(...)):
         session = complete_login(settings, code=code, state=state)
     except AuthError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
-    response = RedirectResponse(url="/", status_code=302)
+    response = RedirectResponse(url="/book", status_code=302)
     response.set_cookie(
         key=SESSION_COOKIE,
         value=session.session_id,
@@ -515,7 +532,7 @@ def auth_callback(code: str = Query(...), state: str = Query(...)):
 @app.post("/auth/logout")
 def auth_logout(request: Request):
     delete_session(settings, request.cookies.get(SESSION_COOKIE))
-    response = RedirectResponse(url="/", status_code=302)
+    response = RedirectResponse(url="/book", status_code=302)
     response.delete_cookie(SESSION_COOKIE)
     return response
 
