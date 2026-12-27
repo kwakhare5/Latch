@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertBanner, type AlertLevel } from "@/components/AlertBanner";
+import { AlertBanner } from "@/components/AlertBanner";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch, type ActionItem } from "@/lib/api";
-import { formatTimestamp } from "@/lib/format";
+import { formatTimestamp, toAlertLevel } from "@/lib/format";
 
 export default function LedgerPage() {
   const [actions, setActions] = useState<ActionItem[]>([]);
@@ -66,11 +66,7 @@ export default function LedgerPage() {
 
       {flash && (
         <AlertBanner
-          level={
-            flash.level === "confirmed" || flash.level === "failed"
-              ? (flash.level as AlertLevel)
-              : "unknown"
-          }
+          level={toAlertLevel(flash.level)}
           role="status"
           className="font-medium"
         >
@@ -97,7 +93,7 @@ export default function LedgerPage() {
             {actions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-[#737373]">
-                  No records yet. Book a table or run Fault Lab.
+                  No Actions yet. Book a table or run Fault Lab.
                 </td>
               </tr>
             ) : (

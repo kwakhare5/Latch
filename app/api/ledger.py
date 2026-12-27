@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app.api.deps import ensure_state, serialize_action, settings
+from app.api.deps import serialize_action, settings
 from app.db import get_action, list_actions
 from app.guard import check_action_status
 from app.settler import DEFAULT_MAX_CHECKS
@@ -12,8 +12,7 @@ router = APIRouter()
 
 
 @router.get("/api/ledger")
-def api_ledger(request: Request) -> JSONResponse:
-    ensure_state(request.app)
+def api_ledger() -> JSONResponse:
     actions = list_actions(settings.database_url, limit=100)
     return JSONResponse(
         {
@@ -25,7 +24,6 @@ def api_ledger(request: Request) -> JSONResponse:
 
 @router.post("/api/ledger/{action_id}/check")
 async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
-    ensure_state(request.app)
     action = get_action(settings.database_url, action_id)
     if action is None:
         return JSONResponse({"error": "Action not found."}, status_code=404)

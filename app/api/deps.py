@@ -17,6 +17,13 @@ DEMO_USER_ID = "demo_user"
 settings = load_settings()
 
 
+@dataclass(frozen=True)
+class AdapterContext:
+    user_id: str
+    adapter: StubAdapter | DineoutAdapter | None
+    is_authenticated: bool
+
+
 @dataclass
 class SessionStats:
     duplicates_blocked: int = 0
@@ -53,16 +60,22 @@ def record_outcome_stats(
         stats.confirmed_this_session += 1
 
 
-def current_user_and_adapter(
-    request: Request,
-) -> tuple[str, Any | None, bool]:
-    """Return `(user_id, adapter_or_none, is_authenticated)` for current mode."""
+def current_user_and_adapter(request: Request) -> AdapterContext:
+    """Return the active user and adapter context for the configured mode."""
     if settings.adapter_mode == "stub":
-        return DEMO_USER_ID, request.app.state.stub_adapter, True
+        return AdapterContext(
+            user_id=DEMO_USER_ID,
+            adapter=request.app.state.stub_adapter,
+            is_authenticated=True,
+        )
     session = get_session(settings, request.cookies.get(SESSION_COOKIE))
     if not session:
-        return "guest", None, False
-    return session.user_id, DineoutAdapter(settings, session.access_token), True
+        return AdapterContext(user_id="guest", adapter=None, is_authenticated=False)
+    return AdapterContext(
+        user_id=session.user_id,
+        adapter=DineoutAdapter(settings, session.access_token),
+        is_authenticated=True,
+    )
 
 
 def next_demo_slot() -> tuple[str, str, str]:

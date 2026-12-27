@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertBanner, type AlertLevel } from "@/components/AlertBanner";
+import { AlertBanner } from "@/components/AlertBanner";
 import { StatCard } from "@/components/StatCard";
 import { apiFetch, type ProofMetrics, type SessionStats } from "@/lib/api";
-import { formatPercent } from "@/lib/format";
+import { formatPercent, toAlertLevel } from "@/lib/format";
 
 interface ProofPayload {
   selected_adapter: "stub" | "dineout";
@@ -99,11 +99,7 @@ export default function ProofPage() {
 
       {demoFlash && (
         <AlertBanner
-          level={
-            demoFlash.level === "confirmed" || demoFlash.level === "failed"
-              ? (demoFlash.level as AlertLevel)
-              : "unknown"
-          }
+          level={toAlertLevel(demoFlash.level)}
           role="status"
         >
           <strong>{demoFlash.title}:</strong> {demoFlash.result} &middot;{" "}

@@ -9,7 +9,6 @@ from app.adapters.stub import StubAdapter
 from app.api.deps import (
     DEMO_USER_ID,
     SessionStats,
-    ensure_state,
     next_demo_slot,
     record_outcome_stats,
     serialize_action,
@@ -32,7 +31,6 @@ def api_proof(
     request: Request,
     adapter: str = Query(default="stub"),
 ) -> JSONResponse:
-    ensure_state(request.app)
     selected_adapter = adapter if adapter in ("stub", "dineout") else "stub"
     metrics = get_proof_metrics(settings.database_url, adapter=selected_adapter)
     stats: SessionStats = request.app.state.session_stats.setdefault(
@@ -66,7 +64,6 @@ def api_proof(
 
 @router.post("/api/proof/demo/double-tap")
 async def api_demo_double_tap(request: Request) -> JSONResponse:
-    ensure_state(request.app)
     stub: StubAdapter = request.app.state.stub_adapter
     rest_id, date_str, slot_str = next_demo_slot()
     stub.set_fault("normal", restaurant_id=rest_id)
@@ -103,7 +100,6 @@ async def api_demo_double_tap(request: Request) -> JSONResponse:
 
 @router.post("/api/proof/demo/timeout")
 async def api_demo_timeout(request: Request) -> JSONResponse:
-    ensure_state(request.app)
     stub: StubAdapter = request.app.state.stub_adapter
     rest_id, date_str, slot_str = next_demo_slot()
     stub.set_fault("timeout_with_order", restaurant_id=rest_id)
@@ -143,7 +139,6 @@ async def api_demo_timeout(request: Request) -> JSONResponse:
 
 @router.post("/api/proof/demo/crash")
 def api_demo_crash(request: Request) -> JSONResponse:
-    ensure_state(request.app)
     stub: StubAdapter = request.app.state.stub_adapter
     rest_id, date_str, slot_str = next_demo_slot()
     calls_before = stub.count_calls("place_booking")

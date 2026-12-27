@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
+import { AdapterModeProvider } from "@/components/AdapterModeProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
@@ -25,9 +26,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={manrope.variable}>
       <body className="flex min-h-screen flex-col bg-white font-sans text-[#0d0d0d] antialiased">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <AdapterModeProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </AdapterModeProvider>
       </body>
     </html>
   );

@@ -1,3 +1,7 @@
+export type AdapterMode = "stub" | "dineout";
+
+export type AlertLevel = "confirmed" | "unknown" | "failed";
+
 export type AdapterModeState = {
   label: string;
   dotClass: string;
@@ -17,8 +21,15 @@ export function formatTimestamp(iso: string): string {
   return iso.slice(0, 19).replace("T", " ");
 }
 
+export function toAlertLevel(level: string): AlertLevel {
+  if (level === "confirmed" || level === "failed") {
+    return level;
+  }
+  return "unknown";
+}
+
 export function getAdapterModeDisplay(
-  mode: string | null,
+  mode: AdapterMode | null,
   offline: boolean
 ): AdapterModeState {
   if (offline) {
@@ -30,8 +41,5 @@ export function getAdapterModeDisplay(
   if (mode === "dineout") {
     return { label: "Live Mode", dotClass: "bg-amber-500 animate-pulse-dot" };
   }
-  if (mode === "stub") {
-    return { label: "Stub Mode", dotClass: "bg-emerald-500 animate-pulse-dot" };
-  }
-  return { label: mode, dotClass: "bg-[#737373]" };
+  return { label: "Stub Mode", dotClass: "bg-emerald-500 animate-pulse-dot" };
 }

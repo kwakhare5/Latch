@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, booking, ledger, proof
+from app.api import auth, booking, dineout, ledger, proof
 from app.api.deps import DEMO_USER_ID, ensure_state, settings
 from app.db import recover_pending_actions
 from app.settler import run_settler_loop
@@ -63,6 +63,7 @@ def health() -> JSONResponse:
 
 app.include_router(auth.router)
 app.include_router(booking.router)
+app.include_router(dineout.router)
 app.include_router(ledger.router)
 app.include_router(proof.router)
 

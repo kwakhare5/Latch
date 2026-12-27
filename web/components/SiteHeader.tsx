@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { useAdapterMode } from "@/components/AdapterModeProvider";
 import { getAdapterModeDisplay } from "@/lib/format";
 
 const NAV_ITEMS = [
@@ -15,26 +14,7 @@ const NAV_ITEMS = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [adapterMode, setAdapterMode] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    apiFetch<{ adapter_mode: string }>("/api/overview")
-      .then((data) => {
-        if (!active) return;
-        setAdapterMode(data.adapter_mode);
-        setOffline(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setOffline(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const { adapterMode, offline } = useAdapterMode();
   const mode = getAdapterModeDisplay(adapterMode, offline);
 
   return (
