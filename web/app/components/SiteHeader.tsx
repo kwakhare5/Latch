@@ -60,19 +60,19 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[12px] font-semibold text-[#525252] md:inline-flex">
+          <span className="hidden whitespace-nowrap items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[12px] font-semibold text-[#525252] md:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
             Stub Mode
           </span>
           <Link
             href="/proof"
-            className="hidden rounded-full px-4 py-2 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5] sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5] sm:inline-flex"
           >
             Fault Lab
           </Link>
           <Link
             href="/book"
-            className="inline-flex items-center justify-center rounded-full bg-[#0d0d0d] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#262626]"
+            className="inline-flex whitespace-nowrap items-center justify-center rounded-full bg-[#0d0d0d] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#262626]"
           >
             Try demo
           </Link>
