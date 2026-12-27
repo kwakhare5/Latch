@@ -75,8 +75,8 @@ export default function ProofPage() {
           <button
             type="button"
             onClick={() => setAdapter("stub")}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              adapter === "stub" ? "bg-ink text-bg" : "text-ink-muted"
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              adapter === "stub" ? "bg-panel text-ink shadow-xs" : "text-ink-muted"
             }`}
           >
             Stub Demo
@@ -84,8 +84,8 @@ export default function ProofPage() {
           <button
             type="button"
             onClick={() => setAdapter("dineout")}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-              adapter === "dineout" ? "bg-ink text-bg" : "text-ink-muted"
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              adapter === "dineout" ? "bg-panel text-ink shadow-xs" : "text-ink-muted"
             }`}
           >
             Real Dineout
@@ -159,11 +159,10 @@ export default function ProofPage() {
           Fresh slot every click. Run as often as you want.
         </p>
         <div className="grid gap-4 md:grid-cols-3">
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-inverse-border bg-ink p-6 text-bg">
+          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
             <div>
-              <span className="font-mono text-xs font-bold text-ink-inverse">01</span>
-              <h3 className="mt-2 text-lg font-bold">Double-Tap</h3>
-              <p className="mt-2 text-sm text-ink-inverse">
+              <h3 className="text-lg font-bold text-ink">Double-Tap</h3>
+              <p className="mt-2 text-sm text-ink-muted">
                 Two taps, one intent. 1 call, 1 blocked.
               </p>
             </div>
@@ -171,16 +170,15 @@ export default function ProofPage() {
               type="button"
               disabled={busy !== null}
               onClick={() => void runDemo("double-tap")}
-              className="w-full rounded-full bg-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-hover disabled:opacity-50"
+              className="w-full rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
             >
               {busy === "double-tap" ? "Firing..." : "Fire Double-Tap"}
             </button>
           </article>
 
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6">
+          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
             <div>
-              <span className="font-mono text-xs font-bold text-ink-subtle">02</span>
-              <h3 className="mt-2 text-lg font-bold text-ink">Timeout</h3>
+              <h3 className="text-lg font-bold text-ink">Timeout</h3>
               <p className="mt-2 text-sm text-ink-muted">
                 Drops the reply. Saves <span className="font-mono text-xs text-warn">unknown</span>, 0 retries.
               </p>
@@ -189,16 +187,15 @@ export default function ProofPage() {
               type="button"
               disabled={busy !== null}
               onClick={() => void runDemo("timeout")}
-              className="w-full rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
+              className="w-full rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-panel transition hover:opacity-85 disabled:opacity-50"
             >
               {busy === "timeout" ? "Firing..." : "Fire Timeout"}
             </button>
           </article>
 
-          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6">
+          <article className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs">
             <div>
-              <span className="font-mono text-xs font-bold text-ink-subtle">03</span>
-              <h3 className="mt-2 text-lg font-bold text-ink">Crash</h3>
+              <h3 className="text-lg font-bold text-ink">Crash</h3>
               <p className="mt-2 text-sm text-ink-muted">
                 Leftover <span className="font-mono text-xs text-info">pending</span> becomes <span className="font-mono text-xs text-warn">needs_human</span>, 0 calls.
               </p>
@@ -207,7 +204,7 @@ export default function ProofPage() {
               type="button"
               disabled={busy !== null}
               onClick={() => void runDemo("crash")}
-              className="w-full rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
+              className="w-full rounded-lg border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface disabled:opacity-50"
             >
               {busy === "crash" ? "Firing..." : "Fire Crash Recovery"}
             </button>
@@ -215,7 +212,7 @@ export default function ProofPage() {
         </div>
       </section>
 
-      <section className="mt-16 rounded-2xl border border-border bg-bg p-6">
+      <section className="mt-16 rounded-2xl border border-border bg-panel p-6 shadow-xs">
         <h2 className="mb-3 text-lg font-bold text-ink">Failures by Tool</h2>
         {metrics && Object.keys(metrics.failures_by_tool).length > 0 ? (
           <table className="w-full border-collapse text-left text-sm tabular-nums">

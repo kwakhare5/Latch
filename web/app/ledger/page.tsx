@@ -68,7 +68,7 @@ export default function LedgerPage() {
 
       {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-bg">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-panel shadow-xs">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border bg-surface text-xs font-bold uppercase tracking-wider text-ink-subtle">
@@ -130,7 +130,7 @@ export default function LedgerPage() {
                         type="button"
                         disabled={checkingId === a.id}
                         onClick={() => void checkStatus(a.id)}
-                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
+                        className="rounded-lg bg-accent px-4 py-1.5 text-xs font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
                       >
                         {checkingId === a.id ? "Checking..." : "Check Status"}
                       </button>

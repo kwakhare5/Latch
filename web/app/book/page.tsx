@@ -135,7 +135,7 @@ export default function BookPage() {
       {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
       <form
-        className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4"
+        className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-panel p-4 shadow-xs"
         onSubmit={(e) => {
           e.preventDefault();
           void search(q);
@@ -170,7 +170,7 @@ export default function BookPage() {
         />
         <button
           type="submit"
-          className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85"
+          className="rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover"
         >
           Search
         </button>
@@ -180,7 +180,7 @@ export default function BookPage() {
         {restaurants.map((r) => (
           <article
             key={r.id}
-            className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6 transition hover:bg-surface-hover"
+            className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-panel p-6 shadow-xs transition hover:border-accent-border"
           >
             <div>
               <div className="flex items-center gap-3">
@@ -210,7 +210,7 @@ export default function BookPage() {
             <button
               type="button"
               onClick={() => void loadSlots(r)}
-              className="w-full rounded-full bg-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-bg"
+              className="w-full rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-accent hover:text-panel"
             >
               View slots
             </button>
@@ -219,7 +219,7 @@ export default function BookPage() {
       </div>
 
       {selected && (
-        <section className="mt-8 rounded-2xl border border-border bg-bg p-6">
+        <section className="mt-8 rounded-2xl border border-border bg-panel p-6 shadow-xs">
           <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">
             {selected.name}
           </h2>
@@ -243,7 +243,7 @@ export default function BookPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void bookSlot(slot)}
-                  className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
+                  className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-panel transition hover:bg-accent-hover disabled:opacity-50"
                 >
                   Book {slot.time}
                 </button>
