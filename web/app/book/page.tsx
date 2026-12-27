@@ -83,19 +83,19 @@ export default function BookPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
-            Book a Table
+          <h1 className="text-[36px] font-extrabold tracking-[-0.04em] text-[#0d0d0d] sm:text-[44px]">
+            Book a table
           </h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Signed in as <span className="font-mono text-xs">{userId}</span>
+          <p className="mt-1 text-[15px] text-[#666666]">
+            Signed in as <span className="font-mono text-[13px] text-[#0d0d0d]">{userId}</span>
           </p>
         </div>
         <Link
           href="/ledger"
-          className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-bold text-zinc-900 shadow-xs transition hover:bg-zinc-50"
+          className="rounded-full border border-[#e5e5e5] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5]"
         >
           View Ledger &rarr;
         </Link>
@@ -104,12 +104,12 @@ export default function BookPage() {
       {booking && booking.status === "confirmed" && (
         <div
           role="status"
-          className="mb-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[14px] text-emerald-900"
         >
           <strong>&#10003; Confirmed</strong>
           {deduplicated && " · Duplicate blocked. Showing your first booking."}
           {" · Order ID: "}
-          <span className="font-mono text-xs">{booking.vendor_order_id || "n/a"}</span>
+          <span className="font-mono text-[12px]">{booking.vendor_order_id || "n/a"}</span>
           {" · "}
           <Link href="/ledger" className="underline">
             View in Ledger
@@ -120,7 +120,7 @@ export default function BookPage() {
       {booking && (booking.status === "unknown" || booking.status === "pending") && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+          className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-[14px] text-amber-900"
         >
           <strong>Checking — don&apos;t book again.</strong>{" "}
           {booking.needs_human
@@ -137,7 +137,7 @@ export default function BookPage() {
       {booking && booking.status === "failed" && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
         >
           <strong>Failed</strong> &middot;{" "}
           {booking.failure_reason || "The provider rejected the request."}
@@ -147,121 +147,114 @@ export default function BookPage() {
       {error && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
         >
           {error}
         </div>
       )}
 
-      <section className="mb-8 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-        <h2 className="mb-3 text-base font-bold text-zinc-950">Find a Restaurant</h2>
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void search(q);
-          }}
+      {/* Search Bar */}
+      <form
+        className="mb-10 flex flex-wrap items-center gap-2.5 rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search(q);
+        }}
+      >
+        <input
+          type="text"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search area or venue..."
+          aria-label="Area or venue"
+          className="min-w-[200px] flex-1 rounded-full border border-[#e5e5e5] bg-white px-5 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          required
+        />
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Date"
+          className="rounded-full border border-[#e5e5e5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          required
+        />
+        <input
+          type="number"
+          min={1}
+          max={12}
+          value={guests}
+          onChange={(e) => setGuests(Number(e.target.value))}
+          aria-label="Guests"
+          className="w-24 rounded-full border border-[#e5e5e5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          required
+        />
+        <button
+          type="submit"
+          className="rounded-full bg-[#0d0d0d] px-6 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#262626]"
         >
-          <label className="flex flex-col gap-1 text-xs font-semibold text-zinc-600">
-            Area or venue
-            <input
-              type="text"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950"
-              required
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-zinc-600">
-            Date
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950"
-              required
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-zinc-600">
-            Guests
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
-              className="w-24 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950"
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-blue-700"
-          >
-            Search
-          </button>
-        </form>
-      </section>
+          Search
+        </button>
+      </form>
 
-      <section>
-        <h2 className="mb-4 text-lg font-extrabold text-zinc-950">Restaurants</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {restaurants.map((r) => (
-            <article
-              key={r.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-zinc-950 to-blue-600 text-sm font-extrabold text-white">
-                    {r.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-zinc-950">{r.name}</h3>
-                    <div className="text-xs text-zinc-500">
-                      {r.area} &middot; {r.cuisine}
-                    </div>
-                  </div>
+      {/* Gallery Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {restaurants.map((r) => (
+          <article
+            key={r.id}
+            className="flex flex-col justify-between gap-6 rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6 transition hover:bg-[#f2f2f2]"
+          >
+            <div>
+              <div className="flex items-center gap-3.5">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0d0d0d] text-[15px] font-extrabold text-white">
+                  {r.name.slice(0, 2).toUpperCase()}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 tabular-nums">
-                  <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
-                    {r.rating}&#9733;
-                  </span>
-                  {r.cost_for_two && (
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
-                      &#8377;{r.cost_for_two} for two
-                    </span>
-                  )}
+                <div>
+                  <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#0d0d0d]">
+                    {r.name}
+                  </h2>
+                  <p className="text-[13px] text-[#666666]">
+                    {r.area} &middot; {r.cuisine}
+                  </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void loadSlots(r)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold text-zinc-900 transition hover:bg-zinc-50"
-              >
-                View slots &rarr;
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
+              <div className="mt-4 flex flex-wrap gap-2 tabular-nums">
+                <span className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#0d0d0d] shadow-xs">
+                  {r.rating}&#9733;
+                </span>
+                {r.cost_for_two && (
+                  <span className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#525252] shadow-xs">
+                    &#8377;{r.cost_for_two} for two
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadSlots(r)}
+              className="w-full rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0d0d0d] shadow-xs transition hover:bg-[#0d0d0d] hover:text-white"
+            >
+              View slots
+            </button>
+          </article>
+        ))}
+      </div>
 
       {selected && (
-        <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs">
-          <h2 className="text-lg font-extrabold text-zinc-950">
+        <section className="mt-8 rounded-3xl border border-[#ebebeb] bg-white p-7 shadow-[0_8px_28px_-14px_rgba(0,0,0,0.08)]">
+          <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-[#0d0d0d]">
             Slots for {selected.name}
           </h2>
-          <p className="mt-0.5 text-sm text-zinc-500 tabular-nums">
+          <p className="mt-1 text-[14px] text-[#666666] tabular-nums">
             {date} &middot; {guests} guests
           </p>
-          <div className="mt-4 flex flex-wrap gap-2.5">
+          <div className="mt-5 flex flex-wrap gap-2.5">
             {slots.map((slot) =>
               slot.deal_id ? (
                 <button
                   key={`${slot.time}-${slot.deal_id}`}
                   type="button"
                   disabled
-                  className="cursor-not-allowed rounded-lg border border-zinc-200 bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-500"
+                  className="cursor-not-allowed rounded-full border border-[#ebebeb] bg-[#f5f5f5] px-5 py-2.5 text-[14px] font-semibold text-[#8c8c8c]"
                 >
                   {slot.time} &middot; {slot.label} — Paid UPI (Phase 4)
                 </button>
@@ -271,7 +264,7 @@ export default function BookPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void bookSlot(slot)}
-                  className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-full bg-[#0d0d0d] px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
                 >
                   Book {slot.time} (Free)
                 </button>

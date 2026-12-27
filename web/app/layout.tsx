@@ -13,7 +13,7 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: "Latch — Book once. Never twice.",
   description:
-    "Exactly-once Guard, permanent Ledger, and automatic Settler in front of Swiggy Dineout MCP.",
+    "Exactly-once Guard, permanent Ledger, and automatic Settler for Swiggy Dineout MCP.",
 };
 
 export default function RootLayout({
@@ -23,15 +23,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={manrope.variable}>
-      <body className="flex min-h-screen flex-col font-sans text-zinc-950 antialiased">
+      <body className="flex min-h-screen flex-col bg-white font-sans text-[#0d0d0d] antialiased">
         <SiteHeader />
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-zinc-200 bg-white text-[13px] text-zinc-500">
-          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-6 py-5">
-            <span>
-              Latch &middot; Exactly-once guard for Swiggy Dineout MCP &middot; Stub Mode
-            </span>
-            <span>Single gate. Permanent ledger.</span>
+        <footer className="border-t border-[#ebebeb] bg-white">
+          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-[13px] text-[#737373] sm:px-8">
+            <span className="font-semibold text-[#0d0d0d]">Latch</span>
+            <span>Exactly-once guard for Swiggy Dineout MCP &middot; Stub Mode</span>
           </div>
         </footer>
       </body>
