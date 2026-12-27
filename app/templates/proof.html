@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Proof &amp; Demo</h1>
-  <p class="muted">Live SQL metrics from <span class="mono">actions</span>. Fault demos always run on Stub Mode.</p>
-
-  <div class="toggle-group" role="tablist" aria-label="Adapter metrics filter">
-    <a href="/proof?adapter=stub" class="{% if selected_adapter == 'stub' %}active{% endif %}">Stub Demo</a>
-    <a href="/proof?adapter=dineout" class="{% if selected_adapter == 'dineout' %}active{% endif %}">Real Dineout</a>
+  <div class="page-head">
+    <div>
+      <h1>Proof &amp; Demo</h1>
+      <p class="muted" style="margin:0;">Live SQL metrics from <span class="mono">actions</span>. Fault demos always run on Stub Mode.</p>
+    </div>
+    <div class="toggle-group" role="tablist" aria-label="Adapter metrics filter">
+      <a href="/proof?adapter=stub" class="{% if selected_adapter == 'stub' %}active{% endif %}">Stub Demo</a>
+      <a href="/proof?adapter=dineout" class="{% if selected_adapter == 'dineout' %}active{% endif %}">Real Dineout</a>
+    </div>
   </div>
 
   {% if demo_result %}
@@ -15,9 +18,9 @@
     </div>
   {% endif %}
 
-  <section class="grid" aria-label="Proof metrics">
+  <section class="grid tabular" aria-label="Proof metrics">
     <div class="metric-card">
-      <div class="muted">Calls / confirmed (this session)</div>
+      <div class="muted" style="font-size:13px;">Calls / confirmed (this session)</div>
       <div class="metric-value">
         {% if calls_per_confirmed is not none %}
           {{ "%.2f"|format(calls_per_confirmed) }}
@@ -25,18 +28,18 @@
           &mdash;
         {% endif %}
       </div>
-      <div class="muted">{{ session_stats.booking_calls }} calls / {{ session_stats.confirmed_this_session }} confirmed</div>
+      <div class="muted" style="font-size:12px;">{{ session_stats.booking_calls }} calls / {{ session_stats.confirmed_this_session }} confirmed</div>
     </div>
     <div class="metric-card">
-      <div class="muted">Duplicates blocked (this session)</div>
+      <div class="muted" style="font-size:13px;">Duplicates blocked (this session)</div>
       <div class="metric-value">{{ session_stats.duplicates_blocked }}</div>
     </div>
     <div class="metric-card">
-      <div class="muted">Confirmed (SQL)</div>
+      <div class="muted" style="font-size:13px;">Confirmed (SQL)</div>
       <div class="metric-value" style="color:var(--confirmed);">{{ metrics.confirmed }}</div>
     </div>
     <div class="metric-card">
-      <div class="muted">Unknown rate (SQL)</div>
+      <div class="muted" style="font-size:13px;">Unknown rate (SQL)</div>
       <div class="metric-value" style="color:var(--unknown);">
         {% if metrics.unknown_rate is not none %}
           {{ "%.1f"|format(metrics.unknown_rate * 100) }}%
@@ -44,10 +47,10 @@
           0.0%
         {% endif %}
       </div>
-      <div class="muted">{{ metrics.unknown }} unknown / {{ metrics.total_actions }} total</div>
+      <div class="muted" style="font-size:12px;">{{ metrics.unknown }} unknown / {{ metrics.total_actions }} total</div>
     </div>
     <div class="metric-card">
-      <div class="muted">Median settle time (SQL)</div>
+      <div class="muted" style="font-size:13px;">Median settle time (SQL)</div>
       <div class="metric-value">
         {% if metrics.median_settle_seconds is not none %}
           {{ metrics.median_settle_seconds }}s
@@ -57,13 +60,52 @@
       </div>
     </div>
     <div class="metric-card">
-      <div class="muted">Needs human (SQL)</div>
+      <div class="muted" style="font-size:13px;">Needs human (SQL)</div>
       <div class="metric-value" style="color:var(--unknown);">{{ metrics.needs_human }}</div>
-      <div class="muted">{{ metrics.failed }} failed &middot; {{ metrics.pending }} pending</div>
+      <div class="muted" style="font-size:12px;">{{ metrics.failed }} failed &middot; {{ metrics.pending }} pending</div>
     </div>
   </section>
 
-  <section class="card" style="margin-top:16px;">
+  <section style="margin-top:28px;">
+    <h2>Fault Lab (Stub Only)</h2>
+    <p class="muted" style="margin-bottom:16px;">Each click uses a fresh slot. Run any test as many times as you like.</p>
+    <div class="three-col">
+      <article class="fault-card">
+        <div>
+          <div class="feature-icon icon-blue">01</div>
+          <h3>Double-Tap</h3>
+          <p class="muted">Fires 2 concurrent calls for the same intent. Expect <strong>1</strong> booking call and 1 duplicate blocked.</p>
+        </div>
+        <form method="post" action="/proof/demo/double-tap">
+          <button type="submit" class="primary" style="width:100%;">Fire Double-Tap</button>
+        </form>
+      </article>
+
+      <article class="fault-card">
+        <div>
+          <div class="feature-icon icon-amber">02</div>
+          <h3>Timeout (with orderId)</h3>
+          <p class="muted">Drops the response after creation. Saves <span class="mono">unknown</span> with 0 retries so Settler resolves it.</p>
+        </div>
+        <form method="post" action="/proof/demo/timeout">
+          <button type="submit" style="width:100%;">Fire Timeout</button>
+        </form>
+      </article>
+
+      <article class="fault-card">
+        <div>
+          <div class="feature-icon icon-red">03</div>
+          <h3>Crash Recovery</h3>
+          <p class="muted">Commits <span class="mono">pending</span> then runs boot recovery. Marks <span class="mono">unknown</span> + <span class="mono">needs_human</span> with 0 calls.</p>
+        </div>
+        <form method="post" action="/proof/demo/crash">
+          <button type="submit" style="width:100%;">Fire Crash Recovery</button>
+        </form>
+      </article>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:28px;">
     <h2>Failures by Tool</h2>
     {% if metrics.failures_by_tool %}
       <div class="table-wrap">
@@ -71,7 +113,7 @@
           <thead>
             <tr><th>Tool</th><th>Failed</th></tr>
           </thead>
-          <tbody>
+          <tbody class="tabular">
             {% for tool_name, count in metrics.failures_by_tool.items() %}
               <tr>
                 <td class="mono">{{ tool_name }}</td>
@@ -82,23 +124,7 @@
         </table>
       </div>
     {% else %}
-      <p class="muted">No failed Actions for <span class="mono">{{ selected_adapter }}</span>.</p>
+      <p class="muted" style="margin:0;">No failed Actions for <span class="mono">{{ selected_adapter }}</span>.</p>
     {% endif %}
-  </section>
-
-  <section class="card">
-    <h2>Fault Demos (Stub Only)</h2>
-    <p class="muted">Each click uses a fresh slot. Click as many times as you like.</p>
-    <div class="demo-actions">
-      <form method="post" action="/proof/demo/double-tap">
-        <button type="submit" class="primary">Fire Double-Tap</button>
-      </form>
-      <form method="post" action="/proof/demo/timeout">
-        <button type="submit">Fire Timeout</button>
-      </form>
-      <form method="post" action="/proof/demo/crash">
-        <button type="submit">Fire Crash Recovery</button>
-      </form>
-    </div>
   </section>
 {% endblock %}

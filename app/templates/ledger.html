@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Ledger</h1>
-  <p class="muted">Permanent history from Postgres. Opening this page makes <strong>0</strong> provider calls.</p>
+  <div class="page-head">
+    <div>
+      <h1>Ledger</h1>
+      <p class="muted" style="margin:0;">Permanent history from Postgres. Opening this page makes <strong>0</strong> provider calls.</p>
+    </div>
+    <span class="chip tabular">{{ actions | length }} records</span>
+  </div>
 
   {% if flash_message %}
     <div class="banner {{ flash_level or 'unknown' }}" role="status">{{ flash_message }}</div>
@@ -20,7 +25,7 @@
           <th>Action</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody class="tabular">
         {% if actions %}
           {% for a in actions %}
             <tr>
@@ -35,43 +40,43 @@
                   <span class="status-badge status-failed">Failed</span>
                 {% endif %}
                 {% if a.needs_human %}
-                  <div class="muted" style="color:var(--unknown);margin-top:4px;font-weight:600;">needs_human</div>
+                  <div class="muted" style="color:var(--unknown);margin-top:4px;font-size:12px;font-weight:700;">needs_human</div>
                 {% endif %}
               </td>
-              <td>{{ a.adapter }}</td>
+              <td><span class="chip">{{ a.adapter }}</span></td>
               <td>
                 {% if a.vendor_order_id %}
                   <div class="mono">{{ a.vendor_order_id }}</div>
                 {% else %}
-                  <div class="muted">no orderId</div>
+                  <div class="muted" style="font-size:12px;">no orderId</div>
                 {% endif %}
-                <div class="mono muted">{{ a.idempotency_key }}</div>
+                <div class="mono muted" style="font-size:11px;">{{ a.idempotency_key }}</div>
               </td>
               <td>{{ a.check_count }} / 7</td>
               <td>
                 {% if a.status == 'unknown' %}
-                  <div>Checking — don't book again.</div>
+                  <div style="font-weight:600;">Checking — don't book again.</div>
                 {% endif %}
                 {% if a.needs_human %}
-                  <div class="muted">Check Swiggy app or call <span class="mono">080-67466729</span>.</div>
+                  <div class="muted" style="font-size:12px;">Check Swiggy app or call <span class="mono">080-67466729</span>.</div>
                 {% endif %}
                 {% if a.failure_reason %}
-                  <div class="muted">{{ a.failure_reason }}</div>
+                  <div class="muted" style="font-size:12px;">{{ a.failure_reason }}</div>
                 {% endif %}
                 {% if a.amount_inr %}
-                  <div class="muted">&#8377;{{ a.amount_inr }}</div>
+                  <div class="muted" style="font-size:12px;">&#8377;{{ a.amount_inr }}</div>
                 {% endif %}
               </td>
-              <td class="mono muted">{{ a.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+              <td class="mono muted" style="white-space:nowrap;">{{ a.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
               <td>
                 {% if a.status == 'unknown' and a.vendor_order_id and a.check_count < 7 %}
                   <form method="post" action="/ledger/{{ a.id }}/check">
                     <button type="submit">Check Status</button>
                   </form>
                 {% elif a.status == 'unknown' and not a.vendor_order_id %}
-                  <span class="muted">No order ID</span>
+                  <span class="muted" style="font-size:12px;">No order ID</span>
                 {% elif a.status == 'unknown' and a.check_count >= 7 %}
-                  <span class="muted">Max checks</span>
+                  <span class="muted" style="font-size:12px;">Max checks</span>
                 {% else %}
                   <span class="muted">&mdash;</span>
                 {% endif %}

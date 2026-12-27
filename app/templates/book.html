@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Book a Table</h1>
-  <p class="muted">
-    Signed in as <span class="mono">{{ user_id }}</span>
-    {% if adapter_mode == 'dineout' and is_authenticated %}
-      &middot; <a href="/auth/logout" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Log out</a>
-    {% endif %}
-  </p>
+  <div class="page-head">
+    <div>
+      <h1>Book a Table</h1>
+      <p class="muted" style="margin:0;">
+        Signed in as <span class="mono">{{ user_id }}</span>
+        {% if adapter_mode == 'dineout' and is_authenticated %}
+          &middot; <a href="/auth/logout" onclick="event.preventDefault();document.getElementById('logout-form').submit();">Log out</a>
+        {% endif %}
+      </p>
+    </div>
+    <a class="btn" href="/ledger">View Ledger &rarr;</a>
+  </div>
 
   {% if adapter_mode == 'dineout' and not is_authenticated %}
     <div class="card">
@@ -65,16 +70,29 @@
       </form>
     </section>
 
-    <section>
+    <section style="margin-top:24px;">
       <h2>Restaurants</h2>
       {% if restaurants %}
-        <div class="grid">
+        <div class="three-col">
           {% for r in restaurants %}
-            <article class="card">
-              <h3>{{ r.name }}</h3>
-              <p class="muted">{{ r.area }} &middot; {{ r.cuisine }} &middot; {{ r.rating }}&#9733;</p>
+            <article class="rest-card">
+              <div>
+                <div class="rest-top">
+                  <div class="monogram" aria-hidden="true">{{ r.name[:2] | upper }}</div>
+                  <div>
+                    <h3 style="margin-bottom:2px;">{{ r.name }}</h3>
+                    <div class="muted" style="font-size:13px;">{{ r.area }} &middot; {{ r.cuisine }}</div>
+                  </div>
+                </div>
+                <div class="chip-row" style="margin-top:12px;">
+                  <span class="chip tabular">{{ r.rating }}&#9733;</span>
+                  {% if r.cost_for_two %}
+                    <span class="chip tabular">&#8377;{{ r.cost_for_two }} for two</span>
+                  {% endif %}
+                </div>
+              </div>
               <a class="btn" href="/book?q={{ q | urlencode }}&date={{ date | urlencode }}&guests={{ guests }}&restaurant_id={{ r.id | urlencode }}">
-                View slots
+                View slots &rarr;
               </a>
             </article>
           {% endfor %}
@@ -85,9 +103,9 @@
     </section>
 
     {% if selected_restaurant %}
-      <section class="card">
+      <section class="card" style="margin-top:24px;">
         <h2>Slots for {{ selected_restaurant.name }}</h2>
-        <p class="muted">{{ date }} &middot; {{ guests }} guests</p>
+        <p class="muted tabular">{{ date }} &middot; {{ guests }} guests</p>
         {% if slots %}
           <div class="slot-list">
             {% for slot in slots %}

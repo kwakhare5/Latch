@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/static/styles.css" />
@@ -16,10 +16,10 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/">
-          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="20" height="20" rx="6" fill="#0f172a" />
-            <path d="M8.5 11V8.75a3.5 3.5 0 0 1 7 0V11" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
-            <rect x="7" y="11" width="10" height="6.5" rx="2" fill="#3b82f6" />
+          <svg class="brand-mark" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="24" height="24" rx="7" fill="#09090b" />
+            <path d="M9.2 12V9.6a3.8 3.8 0 0 1 7.6 0V12" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" />
+            <rect x="7.5" y="12" width="11" height="7.5" rx="2.2" fill="#2563eb" />
           </svg>
           <span>Latch</span>
           <span class="mode-pill {% if adapter_mode == 'dineout' %}live{% endif %}">
@@ -34,13 +34,21 @@
         </nav>
       </div>
     </header>
-    <main class="container">
-      {% block content %}{% endblock %}
+
+    <main class="page-main {% if active_tab == 'home' %}landing-main{% endif %}">
+      {% if active_tab == 'home' %}
+        {% block landing_content %}{% endblock %}
+      {% else %}
+        <div class="wrap">
+          {% block content %}{% endblock %}
+        </div>
+      {% endif %}
     </main>
+
     <footer class="site-footer">
       <div class="footer-inner">
         <span>Latch &middot; Exactly-once guard for Swiggy Dineout MCP &middot; {% if adapter_mode == 'stub' %}Stub Mode{% else %}Live Mode{% endif %}</span>
-        <span class="muted">Single gate. Permanent ledger.</span>
+        <span>Single gate. Permanent ledger.</span>
       </div>
     </footer>
   </body>
