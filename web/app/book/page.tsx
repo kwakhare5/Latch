@@ -28,11 +28,7 @@ export default function BookPage() {
       setUserId(data.user_id);
       setRestaurants(data.restaurants);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not reach local FastAPI backend on port 8000."
-      );
+      setError(err instanceof Error ? err.message : "Backend offline.");
     }
   }
 
@@ -84,30 +80,30 @@ export default function BookPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[36px] font-extrabold tracking-[-0.04em] text-[#0d0d0d] sm:text-[44px]">
+          <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-ink">
             Book
           </h1>
-          <p className="mt-1 text-[15px] text-[#666666]">
-            As <span className="font-mono text-[13px] text-[#0d0d0d]">{userId}</span>
+          <p className="mt-1 text-sm text-ink-muted">
+            As <span className="font-mono text-xs text-ink">{userId}</span>
           </p>
         </div>
         <Link
           href="/ledger"
-          className="rounded-full border border-[#e5e5e5] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5]"
+          className="rounded-full border border-border bg-bg px-5 py-2 text-sm font-semibold text-ink transition hover:bg-surface"
         >
-          Ledger &rarr;
+          Ledger →
         </Link>
       </div>
 
       {booking && booking.status === "confirmed" && (
         <AlertBanner level="confirmed">
-          <strong>&#10003; Confirmed</strong>
-          {deduplicated && " · Duplicate blocked."}
+          <strong>✓ Confirmed</strong>
+          {deduplicated && " · Duplicate blocked. Showing your first booking."}
           {" · "}
-          <span className="font-mono text-[12px]">{booking.vendor_order_id || "n/a"}</span>
+          <span className="font-mono text-xs">{booking.vendor_order_id || "n/a"}</span>
           {" · "}
           <Link href="/ledger" className="underline">
             Ledger
@@ -124,23 +120,22 @@ export default function BookPage() {
               ? `Order ID: ${booking.vendor_order_id}.`
               : ""}{" "}
           <Link href="/ledger" className="underline">
-            View in Ledger
+            Ledger
           </Link>
         </AlertBanner>
       )}
 
       {booking && booking.status === "failed" && (
         <AlertBanner level="failed">
-          <strong>Failed</strong> &middot;{" "}
+          <strong>Failed</strong> ·{" "}
           {booking.failure_reason || "The provider rejected the request."}
         </AlertBanner>
       )}
 
       {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
-      {/* Search Bar */}
       <form
-        className="mb-10 flex flex-wrap items-center gap-2.5 rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-3"
+        className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4"
         onSubmit={(e) => {
           e.preventDefault();
           void search(q);
@@ -152,7 +147,7 @@ export default function BookPage() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search area or venue..."
           aria-label="Area or venue"
-          className="min-w-[200px] flex-1 rounded-full border border-[#e5e5e5] bg-white px-5 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          className="min-w-[200px] flex-1 rounded-full border border-border bg-bg px-5 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
           required
         />
         <input
@@ -160,7 +155,7 @@ export default function BookPage() {
           value={date}
           onChange={(e) => setDate(e.target.value)}
           aria-label="Date"
-          className="rounded-full border border-[#e5e5e5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          className="rounded-full border border-border bg-bg px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
           required
         />
         <input
@@ -170,45 +165,44 @@ export default function BookPage() {
           value={guests}
           onChange={(e) => setGuests(Number(e.target.value))}
           aria-label="Guests"
-          className="w-24 rounded-full border border-[#e5e5e5] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0d0d0d] outline-none focus:border-[#0d0d0d]"
+          className="w-24 rounded-full border border-border bg-bg px-4 py-2.5 text-sm font-medium text-ink outline-none focus:border-ink"
           required
         />
         <button
           type="submit"
-          className="rounded-full bg-[#0d0d0d] px-6 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#262626]"
+          className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85"
         >
           Search
         </button>
       </form>
 
-      {/* Gallery Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {restaurants.map((r) => (
           <article
             key={r.id}
-            className="flex flex-col justify-between gap-6 rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6 transition hover:bg-[#f2f2f2]"
+            className="flex flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-6 transition hover:bg-surface-hover"
           >
             <div>
-              <div className="flex items-center gap-3.5">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0d0d0d] text-[15px] font-extrabold text-white">
+              <div className="flex items-center gap-3">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-sm font-extrabold text-bg">
                   {r.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <h2 className="text-[17px] font-bold tracking-[-0.02em] text-[#0d0d0d]">
+                  <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">
                     {r.name}
                   </h2>
-                  <p className="text-[13px] text-[#666666]">
-                    {r.area} &middot; {r.cuisine}
+                  <p className="text-xs text-ink-muted">
+                    {r.area} · {r.cuisine}
                   </p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2 tabular-nums">
-                <span className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#0d0d0d] shadow-xs">
-                  {r.rating}&#9733;
+                <span className="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink">
+                  {r.rating}★
                 </span>
                 {r.cost_for_two && (
-                  <span className="rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#525252] shadow-xs">
-                    &#8377;{r.cost_for_two} for two
+                  <span className="rounded-full bg-bg px-3 py-1 text-xs font-semibold text-ink-muted">
+                    ₹{r.cost_for_two} for two
                   </span>
                 )}
               </div>
@@ -216,7 +210,7 @@ export default function BookPage() {
             <button
               type="button"
               onClick={() => void loadSlots(r)}
-              className="w-full rounded-full bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0d0d0d] shadow-xs transition hover:bg-[#0d0d0d] hover:text-white"
+              className="w-full rounded-full bg-bg px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink hover:text-bg"
             >
               View slots
             </button>
@@ -225,23 +219,23 @@ export default function BookPage() {
       </div>
 
       {selected && (
-        <section className="mt-8 rounded-3xl border border-[#ebebeb] bg-white p-7 shadow-[0_8px_28px_-14px_rgba(0,0,0,0.08)]">
-          <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-[#0d0d0d]">
-            Slots for {selected.name}
+        <section className="mt-8 rounded-2xl border border-border bg-bg p-6">
+          <h2 className="text-lg font-bold tracking-[-0.02em] text-ink">
+            {selected.name}
           </h2>
-          <p className="mt-1 text-[14px] text-[#666666] tabular-nums">
-            {date} &middot; {guests} guests
+          <p className="mt-1 text-sm text-ink-muted tabular-nums">
+            {date} · {guests} guests
           </p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
+          <div className="mt-4 flex flex-wrap gap-3">
             {slots.map((slot) =>
               slot.deal_id ? (
                 <button
                   key={`${slot.time}-${slot.deal_id}`}
                   type="button"
                   disabled
-                  className="cursor-not-allowed rounded-full border border-[#ebebeb] bg-[#f5f5f5] px-5 py-2.5 text-[14px] font-semibold text-[#8c8c8c]"
+                  className="cursor-not-allowed rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-subtle"
                 >
-                  {slot.time} &middot; {slot.label} — Paid UPI (Phase 4)
+                  {slot.time} · {slot.label} (Phase 4)
                 </button>
               ) : (
                 <button
@@ -249,9 +243,9 @@ export default function BookPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void bookSlot(slot)}
-                  className="rounded-full bg-[#0d0d0d] px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
+                  className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
                 >
-                  Book {slot.time} (Free)
+                  Book {slot.time}
                 </button>
               )
             )}

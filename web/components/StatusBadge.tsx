@@ -5,25 +5,28 @@ interface StatusBadgeProps {
   needsHuman?: boolean;
 }
 
-const STATUS_STYLES: Record<ActionItem["status"], { className: string; label: string }> = {
+const STATUS_STYLES: Record<
+  ActionItem["status"],
+  { className: string; label: string }
+> = {
   confirmed: {
-    className: "bg-emerald-50 text-emerald-700",
+    className: "bg-ok-soft text-ok",
     label: "✓ Confirmed",
   },
   unknown: {
-    className: "bg-amber-50 text-amber-800",
+    className: "bg-warn-soft text-warn",
     label: "unknown",
   },
   pending: {
-    className: "bg-amber-50 text-amber-800",
+    className: "bg-info-soft text-info",
     label: "pending",
   },
   failed: {
-    className: "bg-red-50 text-red-700",
+    className: "bg-danger-soft text-danger",
     label: "Failed",
   },
   superseded: {
-    className: "bg-[#f5f5f5] text-[#525252]",
+    className: "bg-surface text-ink-muted",
     label: "superseded",
   },
 };
@@ -32,17 +35,17 @@ export function StatusBadge({ status, needsHuman = false }: StatusBadgeProps) {
   const style = STATUS_STYLES[status];
 
   return (
-    <>
+    <div className="flex flex-col items-start gap-1">
       <span
-        className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${style.className}`}
+        className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${style.className}`}
       >
         {style.label}
       </span>
       {needsHuman && (
-        <div className="mt-1 text-[11px] font-bold text-amber-700">
+        <span className="font-mono text-xs font-semibold text-warn">
           needs_human
-        </div>
+        </span>
       )}
-    </>
+    </div>
   );
 }

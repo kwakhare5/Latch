@@ -1,46 +1,47 @@
 # DESIGN.md — Visual System & UI Direction
 
-Visual tokens, typography, copy, motion, and interaction rules for Latch's 4 server-rendered HTML/CSS views (no React, no build step).
+Single source of truth for Latch's Next.js UI tokens, typography, spacing, and locked copy (`web/app/globals.css`).
 
 ---
 
-## 1. Visual direction & routes
-- **Tone:** Funded YC dev-tool website — rich `#fafafa` light canvas with subtle dot-grid backdrop, deep `#09090b` ink, elevated white cards with layered shadows, and **bold dark `#0b0f19` showcase bands** for the Guard trace & Live Proof strip.
-- **4 routes:**
-  - `/` — **Landing Page** (Split Hero + dark Guard trace card, 2 MCP Problems, Animated SVG Flow, Dark Live Proof Strip, 3 Fault Lab teaser)
-  - `/book` — **Book** (search, elevated restaurant cards with geometric monogram tiles, slot picker, Paid UPI disabled until Phase 4)
-  - `/ledger` — **Ledger** (permanent history, summary bar, 0 provider calls on load, manual Check Status)
-  - `/proof` — **Proof & Demo** (`Stub Demo` / `Real Dineout` toggle, dark metric strip, 3-card Fault Lab)
-- **Brand mark:** Tiny geometric latch/lock inline SVG beside **Latch**; minimal 1-line footer on all views.
+## 1. Routes
+- `/` — Overview (hero, Guard/Ledger/Settler cards, live Postgres proof, flow diagram, Fault Lab CTA)
+- `/book` — Search, venue cards, slot picker, free booking (Paid UPI disabled until Phase 4)
+- `/ledger` — Permanent Action history (0 provider calls on load, manual Check Status)
+- `/proof` — Live SQL proof metrics (`Stub Demo` / `Real Dineout` toggle) + 3-card Fault Lab
 
-## 2. Color tokens
-| Token | Value | Purpose |
+## 2. Color tokens (`web/app/globals.css` `@theme`)
+### Monochrome base
+| Token | Hex | Purpose |
 |---|---|---|
-| `--bg` | `#fafafa` | Page canvas (with subtle `#e4e4e7` dot grid on hero) |
-| `--surface` | `#ffffff` | Elevated cards and panels |
-| `--surface-muted` | `#f4f4f5` | Secondary chips and table header |
-| `--border` | `#e4e4e7` | Crisp hairlines |
-| `--ink` | `#09090b` | Primary headings and body |
-| `--ink-muted` | `#52525b` | Secondary copy |
-| `--dark-bg` | `#0b0f19` | Showcase bands & Guard trace card |
-| `--dark-surface` | `#111827` | Cards inside dark bands |
-| `--dark-border` | `rgba(255,255,255,0.1)` | Hairlines inside dark bands |
-| `--accent` | `#2563eb` | Primary CTA, active nav, focus ring |
-| `--confirmed` | `#16a34a` | `confirmed` status only (green tick + `orderId`) |
-| `--unknown` | `#d97706` | `unknown` / `pending` / `needs_human` warning |
-| `--danger` | `#dc2626` | `failed` status and error banners |
+| `--color-bg` | `#ffffff` | Page canvas, inputs, primary inverse text |
+| `--color-surface` | `#f5f5f5` | Muted cards, pills, table headers |
+| `--color-surface-hover` | `#ebebeb` | Hover surface |
+| `--color-border` | `#e5e5e5` | Hairlines and dividers |
+| `--color-ink` | `#0d0d0d` | Primary ink, dark cards, primary buttons |
+| `--color-ink-muted` | `#525252` | Secondary copy |
+| `--color-ink-subtle` | `#737373` | Captions, table headers, labels |
+| `--color-ink-inverse` | `#a3a3a3` | Muted text on dark cards |
+| `--color-inverse-border` | `#262626` | Borders on dark cards |
 
-## 3. Typography & motion
-- **UI font:** `Manrope` (`400, 500, 600, 700, 800` via Google Fonts) with `system-ui, sans-serif` fallback.
-- **Scale:** Hero `clamp(36px, 5.5vw, 58px)` (`-0.04em` tracking) -> `h1` `32px` -> `h2` `24px` -> `h3` `17px` -> `body` `15px`.
-- **Numbers:** `font-variant-numeric: tabular-nums` on every metric, count, and timestamp.
-- **Monospace:** `ui-monospace, SFMono-Regular, monospace` for `idempotency_key`, `vendor_order_id`, and `cart_key`.
-- **Motion (pure CSS):** Hero fade-up, pulsing live status dot, animated dashed SVG flow line, subtle card hover lift.
+### Semantic accents (harmonized 700 / 50 / 200 / 900 / 500 scale)
+| Group | Primary | Soft bg | Border | Text on soft | Dot | Meaning |
+|---|---|---|---|---|---|---|
+| `ok` | `#15803d` | `#ecfdf5` | `#a7f3d0` | `#064e3b` | `#10b981` | `confirmed`, Stub Mode |
+| `warn` | `#b45309` | `#fffbeb` | `#fde68a` | `#78350f` | `#f59e0b` | `unknown`, `needs_human` |
+| `danger` | `#b91c1c` | `#fef2f2` | `#fecaca` | `#7f1d1d` | `#ef4444` | `failed`, errors, Offline |
+| `info` | `#1d4ed8` | `#eff6ff` | `#bfdbfe` | `#1e3a8a` | `#3b82f6` | `pending`, Live Mode, blocked count |
 
-## 4. Locked copy & state strings
-- **Hero headline:** `"Book once. Never twice."`
-- **Hero subcopy:** `"MCP agents double-book and lose receipts. Latch puts an exactly-once Guard, permanent Ledger, and automatic Settler in front of Swiggy Dineout."`
-- **`confirmed`:** `"✓ Confirmed"` + `orderId` (never show a green tick without `confirmed`)
+## 3. Typography, spacing & radii
+- **Font:** `Manrope` (`400–800`) for UI; system monospace only for IDs/keys/statuses.
+- **Scale (7 steps):** `hero` (`text-5xl sm:text-7xl`), `h1` (`text-4xl`), `h2` (`text-2xl sm:text-3xl`), `h3` (`text-lg`), `body` (`text-base` / `text-sm`), `xs` (`text-xs`).
+- **Numbers:** `tabular-nums` on every metric, count, and timestamp.
+- **Container:** `max-w-[1200px] mx-auto px-5 sm:px-8`.
+- **Rhythm:** page `py-12`, section `py-16`, card `p-6`, grid `gap-4`.
+- **Radii (2 only):** `rounded-2xl` (cards, panels, tables) and `rounded-full` (buttons, inputs, pills, badges).
+
+## 4. Locked state strings
+- **`confirmed`:** `"✓ Confirmed"` + `orderId`
 - **`unknown`:** `"Checking — don't book again."`
 - **`needs_human`:** `"Check Swiggy app or call 080-67466729."`
 - **`failed`:** `"Failed"` + short reason

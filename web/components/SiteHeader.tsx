@@ -18,12 +18,12 @@ export function SiteHeader() {
   const mode = getAdapterModeDisplay(adapterMode, offline);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#ebebeb] bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
+    <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-[19px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]"
+            className="inline-flex items-center gap-2 text-lg font-extrabold tracking-[-0.04em] text-ink"
           >
             <svg
               className="h-6 w-6 shrink-0"
@@ -31,14 +31,14 @@ export function SiteHeader() {
               fill="none"
               aria-hidden="true"
             >
-              <rect x="1" y="1" width="24" height="24" rx="7" fill="#0d0d0d" />
+              <rect x="1" y="1" width="24" height="24" rx="7" fill="var(--color-ink)" />
               <path
                 d="M9.2 12.2V9.8a3.8 3.8 0 0 1 7.6 0v2.4"
-                stroke="#ffffff"
+                stroke="var(--color-bg)"
                 strokeWidth="2.1"
                 strokeLinecap="round"
               />
-              <rect x="7.5" y="12.2" width="11" height="7" rx="2" fill="#ffffff" />
+              <rect x="7.5" y="12.2" width="11" height="7" rx="2" fill="var(--color-bg)" />
             </svg>
             <span>Latch</span>
           </Link>
@@ -50,10 +50,10 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition ${
+                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition ${
                     active
-                      ? "bg-[#f5f5f5] text-[#0d0d0d]"
-                      : "text-[#666666] hover:text-[#0d0d0d]"
+                      ? "bg-surface text-ink"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -63,29 +63,22 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <span className="hidden whitespace-nowrap items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[12px] font-semibold text-[#525252] md:inline-flex">
+        <div className="flex items-center gap-2">
+          <span className="hidden whitespace-nowrap items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted md:inline-flex">
             <span className={`h-1.5 w-1.5 rounded-full ${mode.dotClass}`} />
             {mode.label}
           </span>
           <Link
-            href="/proof"
-            className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5] sm:inline-flex"
-          >
-            Fault Lab
-          </Link>
-          <Link
             href="/book"
-            className="inline-flex whitespace-nowrap items-center justify-center rounded-full bg-[#0d0d0d] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#262626]"
+            className="inline-flex whitespace-nowrap items-center justify-center rounded-full bg-ink px-4 py-2 text-sm font-semibold text-bg transition hover:opacity-85"
           >
-            Try demo
+            Book
           </Link>
         </div>
       </div>
 
-      {/* Mobile nav */}
       <nav
-        className="flex items-center gap-1 overflow-x-auto border-t border-[#f0f0f0] px-4 py-2 sm:hidden"
+        className="flex items-center gap-1 overflow-x-auto border-t border-border px-5 py-2 sm:hidden"
         aria-label="Mobile"
       >
         {NAV_ITEMS.map((item) => {
@@ -94,8 +87,8 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className={`whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold ${
-                active ? "bg-[#0d0d0d] text-white" : "text-[#666666]"
+              className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
+                active ? "bg-ink text-bg" : "text-ink-muted"
               }`}
             >
               {item.label}

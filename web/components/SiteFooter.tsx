@@ -8,10 +8,10 @@ export function SiteFooter() {
   const mode = getAdapterModeDisplay(adapterMode, offline);
 
   return (
-    <footer className="border-t border-[#ebebeb] bg-white">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-[13px] text-[#737373] sm:px-8">
-        <span className="font-semibold text-[#0d0d0d]">Latch</span>
-        <span>Book once. Never twice. &middot; {mode.label}</span>
+    <footer className="border-t border-border bg-bg">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-5 py-6 text-xs text-ink-subtle sm:px-8">
+        <span className="font-semibold text-ink">Latch</span>
+        <span>Book once. Never twice. · {mode.label}</span>
       </div>
     </footer>
   );

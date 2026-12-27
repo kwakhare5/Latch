@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={manrope.variable}>
-      <body className="flex min-h-screen flex-col bg-white font-sans text-[#0d0d0d] antialiased">
+      <body className="flex min-h-screen flex-col bg-bg font-sans text-ink antialiased">
         <AdapterModeProvider>
           <SiteHeader />
           <main className="flex-1">{children}</main>

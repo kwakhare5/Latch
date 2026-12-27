@@ -18,11 +18,7 @@ export default function LedgerPage() {
       const data = await apiFetch<{ actions: ActionItem[] }>("/api/ledger");
       setActions(data.actions);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not reach local FastAPI backend on port 8000."
-      );
+      setError(err instanceof Error ? err.message : "Backend offline.");
     }
   }
 
@@ -49,87 +45,83 @@ export default function LedgerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8">
+    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[36px] font-extrabold tracking-[-0.04em] text-[#0d0d0d] sm:text-[44px]">
+          <h1 className="text-4xl font-extrabold tracking-[-0.04em] text-ink">
             Ledger
           </h1>
-          <p className="mt-1 text-[15px] text-[#666666]">
+          <p className="mt-1 text-sm text-ink-muted">
             Permanent history. <strong>0</strong> provider calls on load.
           </p>
         </div>
-        <span className="rounded-full bg-[#f5f5f5] px-4 py-1.5 text-[13px] font-semibold text-[#525252] tabular-nums">
-          {actions.length} records
+        <span className="rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-ink-muted tabular-nums">
+          {actions.length} Actions
         </span>
       </div>
 
       {flash && (
-        <AlertBanner
-          level={toAlertLevel(flash.level)}
-          role="status"
-          className="font-medium"
-        >
+        <AlertBanner level={toAlertLevel(flash.level)} role="status" className="font-medium">
           {flash.msg}
         </AlertBanner>
       )}
 
       {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
-      <div className="overflow-x-auto rounded-3xl border border-[#ebebeb] bg-white">
-        <table className="w-full border-collapse text-left text-[13px]">
+      <div className="overflow-x-auto rounded-2xl border border-border bg-bg">
+        <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#ebebeb] bg-[#f7f7f7] text-[11px] font-bold uppercase tracking-[0.06em] text-[#737373]">
-              <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5">Adapter</th>
-              <th className="px-5 py-3.5">Order / Key</th>
-              <th className="px-5 py-3.5">Checks</th>
-              <th className="px-5 py-3.5">Notes</th>
-              <th className="px-5 py-3.5">Updated</th>
-              <th className="px-5 py-3.5">Action</th>
+            <tr className="border-b border-border bg-surface text-xs font-bold uppercase tracking-wider text-ink-subtle">
+              <th className="px-5 py-3">Status</th>
+              <th className="px-5 py-3">Adapter</th>
+              <th className="px-5 py-3">Order / Key</th>
+              <th className="px-5 py-3">Checks</th>
+              <th className="px-5 py-3">Notes</th>
+              <th className="px-5 py-3">Updated</th>
+              <th className="px-5 py-3">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#f0f0f0] tabular-nums">
+          <tbody className="divide-y divide-border tabular-nums">
             {actions.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-5 py-10 text-[#737373]">
+                <td colSpan={7} className="px-5 py-10 text-ink-subtle">
                   No Actions yet. Book a table or run Fault Lab.
                 </td>
               </tr>
             ) : (
               actions.map((a) => (
-                <tr key={a.id} className="align-top transition hover:bg-[#fafafa]">
+                <tr key={a.id} className="align-top transition hover:bg-surface">
                   <td className="px-5 py-4">
                     <StatusBadge status={a.status} needsHuman={a.needs_human} />
                   </td>
                   <td className="px-5 py-4">
-                    <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[12px] font-semibold text-[#525252]">
+                    <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-muted">
                       {a.adapter}
                     </span>
                   </td>
-                  <td className="px-5 py-4 font-mono text-[12px]">
-                    <div className={a.vendor_order_id ? "text-[#0d0d0d]" : "text-[#a3a3a3]"}>
+                  <td className="px-5 py-4 font-mono text-xs">
+                    <div className={a.vendor_order_id ? "text-ink" : "text-ink-inverse"}>
                       {a.vendor_order_id || "no orderId"}
                     </div>
-                    <div className="text-[11px] text-[#8c8c8c]">{a.idempotency_key}</div>
+                    <div className="text-ink-subtle">{a.idempotency_key}</div>
                   </td>
-                  <td className="px-5 py-4 text-[#525252]">{a.check_count} / 7</td>
+                  <td className="px-5 py-4 text-ink-muted">{a.check_count} / 7</td>
                   <td className="px-5 py-4">
                     {a.status === "unknown" && (
-                      <div className="font-semibold text-[#0d0d0d]">
+                      <div className="font-semibold text-ink">
                         Checking — don&apos;t book again.
                       </div>
                     )}
                     {a.needs_human && (
-                      <div className="text-[12px] text-[#666666]">
+                      <div className="text-xs text-ink-muted">
                         Check Swiggy app or call <span className="font-mono">080-67466729</span>.
                       </div>
                     )}
                     {a.failure_reason && (
-                      <div className="text-[12px] text-[#737373]">{a.failure_reason}</div>
+                      <div className="text-xs text-ink-subtle">{a.failure_reason}</div>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-4 font-mono text-[12px] text-[#8c8c8c]">
+                  <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-ink-subtle">
                     {formatTimestamp(a.updated_at)}
                   </td>
                   <td className="px-5 py-4">
@@ -138,12 +130,12 @@ export default function LedgerPage() {
                         type="button"
                         disabled={checkingId === a.id}
                         onClick={() => void checkStatus(a.id)}
-                        className="rounded-full bg-[#0d0d0d] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
+                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-bg transition hover:opacity-85 disabled:opacity-50"
                       >
                         {checkingId === a.id ? "Checking..." : "Check Status"}
                       </button>
                     ) : (
-                      <span className="text-[12px] text-[#a3a3a3]">
+                      <span className="text-xs text-ink-inverse">
                         {a.status === "unknown" && !a.vendor_order_id
                           ? "No order ID"
                           : a.status === "unknown" && a.check_count >= 7

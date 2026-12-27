@@ -22,188 +22,121 @@ export default function LandingPage() {
   const unknownPct = formatPercent(metrics?.unknown_rate, Boolean(metrics));
 
   return (
-    <div className="bg-white">
-      {/* Centered Editorial Hero (Mobbin-style rhythm) */}
-      <section className="mx-auto max-w-[1280px] px-5 pt-20 pb-14 text-center sm:px-8 sm:pt-28 sm:pb-20">
-        <div className="animate-fade-up mx-auto max-w-[820px]">
-          <span className="mb-7 inline-flex items-center gap-2 rounded-full bg-[#f5f5f5] px-4 py-1.5 text-[13px] font-semibold text-[#525252]">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-            Swiggy Dineout MCP
-          </span>
-
-          <h1 className="mb-6 text-[44px] font-extrabold leading-[1.02] tracking-[-0.045em] text-[#0d0d0d] sm:text-[68px] lg:text-[76px]">
+    <div className="bg-bg">
+      <section className="mx-auto max-w-[1200px] px-5 py-16 text-center sm:px-8">
+        <div className="animate-fade-up mx-auto max-w-2xl">
+          <h1 className="text-5xl font-extrabold leading-[1.02] tracking-[-0.045em] text-ink sm:text-7xl">
             Book once.
             <br />
             Never twice.
           </h1>
 
-          <p className="mx-auto mb-9 max-w-[500px] text-[17px] leading-[1.55] text-[#666666] sm:text-[19px]">
+          <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-ink-muted">
             AI agents double-book and drop receipts. Latch stops both.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/book"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-[#0d0d0d] px-7 text-[15px] font-semibold text-white transition hover:bg-[#262626]"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-6 text-sm font-semibold text-bg transition hover:opacity-85"
             >
               Try demo
             </Link>
             <Link
               href="/proof"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-[#e5e5e5] bg-white px-7 text-[15px] font-semibold text-[#0d0d0d] transition hover:bg-[#f5f5f5]"
+              className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-bg px-6 text-sm font-semibold text-ink transition hover:bg-surface"
             >
-              Break it &rarr;
+              Break it →
             </Link>
           </div>
         </div>
 
-        {/* Gallery Showcase Grid (Mobbin-style floating UI cards) */}
-        <div className="mt-16 grid gap-4 text-left sm:mt-20 md:grid-cols-3">
-          {/* Card 1: Guard Lock */}
-          <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6 transition hover:bg-[#f2f2f2]">
-            <div className="mb-5 flex items-center justify-between">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#737373]">
-                01 &middot; Guard
-              </span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0d0d0d] shadow-xs">
-                1.0 calls
-              </span>
+        <div className="mt-16 grid gap-4 text-left md:grid-cols-3">
+          <article className="rounded-2xl border border-border bg-surface p-6">
+            <div className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+              01 · Guard
             </div>
-            <div className="rounded-2xl border border-[#e8e8e8] bg-white p-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.08)]">
-              <div className="mb-3 flex items-center justify-between text-[12px]">
-                <span className="font-mono text-[#737373]">idemp-7a4f</span>
-                <span className="rounded-full bg-[#f5f5f5] px-2 py-0.5 font-semibold text-[#0d0d0d]">
-                  LOCKED
-                </span>
-              </div>
-              <div className="space-y-2 text-[13px]">
-                <div className="flex items-center justify-between rounded-xl bg-[#f7f7f7] px-3 py-2">
-                  <span className="font-semibold text-[#0d0d0d]">Tap #1</span>
-                  <span className="font-mono text-[11px] text-emerald-700">
-                    &#10003; sent
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-[#f7f7f7] px-3 py-2">
-                  <span className="font-semibold text-[#737373]">Tap #2</span>
-                  <span className="font-mono text-[11px] text-[#737373]">
-                    blocked
-                  </span>
-                </div>
-              </div>
-            </div>
-            <p className="mt-5 text-[14px] leading-relaxed text-[#666666]">
+            <h2 className="mt-3 text-lg font-bold tracking-[-0.02em] text-ink">
               Writes first. Blocks duplicates.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Saves <span className="font-mono text-xs text-info">pending</span> in Postgres before any booking call.
             </p>
-          </div>
+          </article>
 
-          {/* Card 2: Dark Ledger Trace (Focal Center Card) */}
-          <div className="rounded-3xl border border-[#1f1f1f] bg-[#0d0d0d] p-6 text-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]">
-            <div className="mb-5 flex items-center justify-between">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#a3a3a3]">
-                02 &middot; Ledger
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse-dot" />
-                Permanent
-              </span>
+          <article className="rounded-2xl border border-inverse-border bg-ink p-6 text-bg">
+            <div className="text-xs font-bold uppercase tracking-wider text-ink-inverse">
+              02 · Ledger
             </div>
-            <div className="space-y-2.5 font-mono text-[12px]">
-              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5">
-                <span className="text-white/90">ord_92a1</span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-300">
-                  confirmed
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5">
-                <span className="text-white/90">ord_41c8</span>
-                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] text-amber-300">
-                  unknown
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5">
-                <span className="text-white/60">no orderId</span>
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-amber-200">
-                  needs_human
-                </span>
-              </div>
-            </div>
-            <p className="mt-5 text-[14px] leading-relaxed text-[#a3a3a3]">
-              Every attempt saved. Zero calls on load.
+            <h2 className="mt-3 text-lg font-bold tracking-[-0.02em] text-bg">
+              Every attempt saved.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-inverse">
+              Permanent history. Opening the Ledger makes zero provider calls.
             </p>
-          </div>
+          </article>
 
-          {/* Card 3: Settler Recovery */}
-          <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6 transition hover:bg-[#f2f2f2]">
-            <div className="mb-5 flex items-center justify-between">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#737373]">
-                03 &middot; Settler
-              </span>
-              <span className="rounded-full bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0d0d0d] shadow-xs">
-                0 retries
-              </span>
+          <article className="rounded-2xl border border-border bg-surface p-6">
+            <div className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+              03 · Settler
             </div>
-            <div className="rounded-2xl border border-[#e8e8e8] bg-white p-4 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.08)]">
-              <div className="mb-3 flex items-center justify-between text-[12px]">
-                <span className="font-semibold text-[#0d0d0d]">Backoff schedule</span>
-                <span className="font-mono text-[#737373]">max 7</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                <span className="rounded-full bg-[#0d0d0d] px-2.5 py-1 text-white">10s</span>
-                <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[#525252]">30s</span>
-                <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[#525252]">1m</span>
-                <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[#525252]">2m</span>
-              </div>
-              <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-800">
-                Checking — don&apos;t book again.
-              </div>
-            </div>
-            <p className="mt-5 text-[14px] leading-relaxed text-[#666666]">
-              Settles timeouts by status. Never retries blindly.
+            <h2 className="mt-3 text-lg font-bold tracking-[-0.02em] text-ink">
+              Settles by status only.
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Never retries <span className="font-mono text-xs text-warn">unknown</span> blindly. Honors Retry-After.
             </p>
-          </div>
+          </article>
         </div>
       </section>
 
-      {/* Monochrome Stats Strip */}
-      <section className="border-y border-[#ebebeb] bg-[#fafafa] py-16">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+      <section className="border-y border-border bg-surface py-16">
+        <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em] text-[#737373]">
+              <div className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
                 Live Proof
               </div>
-              <h2 className="text-[32px] font-extrabold tracking-[-0.035em] text-[#0d0d0d] sm:text-[40px]">
+              <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
                 Real numbers. Zero mocks.
               </h2>
             </div>
-            <p className="text-[14px] text-[#666666]">
-              {offline
-                ? "Backend offline."
-                : "Straight from Postgres."}
+            <p className="text-sm text-ink-muted">
+              {offline ? "Backend offline." : "Straight from Postgres."}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 tabular-nums lg:grid-cols-4">
-            <StatCard label="Confirmed" value={metrics ? metrics.confirmed : "—"} />
+            <StatCard
+              label="Confirmed"
+              value={metrics ? metrics.confirmed : "—"}
+              valueClassName="text-ok"
+            />
             <StatCard label="Unknown rate" value={unknownPct} />
-            <StatCard label="Needs human" value={metrics ? metrics.needs_human : "—"} />
-            <StatCard label="Total attempts" value={metrics ? metrics.total_actions : "—"} />
+            <StatCard
+              label="Needs human"
+              value={metrics ? metrics.needs_human : "—"}
+              valueClassName="text-warn"
+            />
+            <StatCard
+              label="Total Actions"
+              value={metrics ? metrics.total_actions : "—"}
+            />
           </div>
         </div>
       </section>
 
-      {/* Clean Architecture Flow */}
-      <section className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8">
-        <div className="mb-10 text-center">
-          <h2 className="text-[32px] font-extrabold tracking-[-0.035em] text-[#0d0d0d] sm:text-[42px]">
+      <section className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
+        <div className="mb-8 text-center">
+          <h2 className="text-2xl font-extrabold tracking-[-0.03em] text-ink sm:text-3xl">
             One gate. Every call.
           </h2>
-          <p className="mx-auto mt-3 max-w-[460px] text-[16px] text-[#666666]">
+          <p className="mt-2 text-sm text-ink-muted">
             Web and AI chat hit the same Guard.
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-8">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-surface p-6">
           <svg
             className="block h-auto w-full min-w-[640px]"
             viewBox="0 0 820 120"
@@ -221,57 +154,56 @@ export default function LandingPage() {
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d0d0d" />
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-ink)" />
               </marker>
             </defs>
-            <rect x="8" y="24" width="136" height="72" rx="18" fill="#ffffff" stroke="#e5e5e5" strokeWidth="1.5" />
-            <text x="76" y="56" textAnchor="middle" fill="#0d0d0d" fontSize="14" fontWeight="800">User / Agent</text>
-            <text x="76" y="75" textAnchor="middle" fill="#737373" fontSize="11">Web or Chat</text>
+            <rect x="8" y="24" width="136" height="72" rx="16" fill="var(--color-bg)" stroke="var(--color-border)" strokeWidth="1.5" />
+            <text x="76" y="56" textAnchor="middle" fill="var(--color-ink)" fontSize="14" fontWeight="800">User / Agent</text>
+            <text x="76" y="75" textAnchor="middle" fill="var(--color-ink-subtle)" fontSize="12">Web or Chat</text>
 
-            <line className="flow-line" x1="146" y1="60" x2="176" y2="60" stroke="#0d0d0d" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
+            <line className="flow-line" x1="146" y1="60" x2="176" y2="60" stroke="var(--color-ink)" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
 
-            <rect x="180" y="24" width="132" height="72" rx="18" fill="#0d0d0d" />
-            <text x="246" y="56" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="800">Guard</text>
-            <text x="246" y="75" textAnchor="middle" fill="#a3a3a3" fontSize="11">Single gate</text>
+            <rect x="180" y="24" width="132" height="72" rx="16" fill="var(--color-ink)" />
+            <text x="246" y="56" textAnchor="middle" fill="var(--color-bg)" fontSize="14" fontWeight="800">Guard</text>
+            <text x="246" y="75" textAnchor="middle" fill="var(--color-ink-inverse)" fontSize="12">Single gate</text>
 
-            <line className="flow-line" x1="314" y1="60" x2="344" y2="60" stroke="#0d0d0d" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
+            <line className="flow-line" x1="314" y1="60" x2="344" y2="60" stroke="var(--color-ink)" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
 
-            <rect x="348" y="24" width="132" height="72" rx="18" fill="#ffffff" stroke="#e5e5e5" strokeWidth="1.5" />
-            <text x="414" y="56" textAnchor="middle" fill="#0d0d0d" fontSize="14" fontWeight="800">Ledger</text>
-            <text x="414" y="75" textAnchor="middle" fill="#737373" fontSize="11">Postgres</text>
+            <rect x="348" y="24" width="132" height="72" rx="16" fill="var(--color-bg)" stroke="var(--color-border)" strokeWidth="1.5" />
+            <text x="414" y="56" textAnchor="middle" fill="var(--color-ink)" fontSize="14" fontWeight="800">Ledger</text>
+            <text x="414" y="75" textAnchor="middle" fill="var(--color-ink-subtle)" fontSize="12">Postgres</text>
 
-            <line className="flow-line" x1="482" y1="60" x2="512" y2="60" stroke="#0d0d0d" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
+            <line className="flow-line" x1="482" y1="60" x2="512" y2="60" stroke="var(--color-ink)" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
 
-            <rect x="516" y="24" width="132" height="72" rx="18" fill="#ffffff" stroke="#e5e5e5" strokeWidth="1.5" />
-            <text x="582" y="56" textAnchor="middle" fill="#0d0d0d" fontSize="14" fontWeight="800">Settler</text>
-            <text x="582" y="75" textAnchor="middle" fill="#737373" fontSize="11">Status only</text>
+            <rect x="516" y="24" width="132" height="72" rx="16" fill="var(--color-bg)" stroke="var(--color-border)" strokeWidth="1.5" />
+            <text x="582" y="56" textAnchor="middle" fill="var(--color-ink)" fontSize="14" fontWeight="800">Settler</text>
+            <text x="582" y="75" textAnchor="middle" fill="var(--color-ink-subtle)" fontSize="12">Status only</text>
 
-            <line className="flow-line" x1="650" y1="60" x2="680" y2="60" stroke="#0d0d0d" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
+            <line className="flow-line" x1="650" y1="60" x2="680" y2="60" stroke="var(--color-ink)" strokeWidth="1.8" markerEnd="url(#arr-mono)" />
 
-            <rect x="684" y="24" width="128" height="72" rx="18" fill="#ffffff" stroke="#e5e5e5" strokeWidth="1.5" />
-            <text x="748" y="56" textAnchor="middle" fill="#0d0d0d" fontSize="14" fontWeight="800">Adapter</text>
-            <text x="748" y="75" textAnchor="middle" fill="#737373" fontSize="11">Stub / Dineout</text>
+            <rect x="684" y="24" width="128" height="72" rx="16" fill="var(--color-bg)" stroke="var(--color-border)" strokeWidth="1.5" />
+            <text x="748" y="56" textAnchor="middle" fill="var(--color-ink)" fontSize="14" fontWeight="800">Adapter</text>
+            <text x="748" y="75" textAnchor="middle" fill="var(--color-ink-subtle)" fontSize="12">Stub / Dineout</text>
           </svg>
         </div>
 
-        {/* Bottom CTA */}
-        <div className="mt-16 rounded-[32px] bg-[#0d0d0d] px-6 py-16 text-center text-white sm:px-12">
-          <h2 className="text-[32px] font-extrabold tracking-[-0.04em] sm:text-[48px]">
+        <div className="mt-16 rounded-2xl bg-ink px-6 py-16 text-center text-bg">
+          <h2 className="text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
             Try breaking it.
           </h2>
-          <p className="mx-auto mt-3 max-w-[420px] text-[16px] text-[#a3a3a3]">
+          <p className="mx-auto mt-3 max-w-md text-sm text-ink-inverse">
             Double-taps, timeouts, crashes. Zero money spent.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
               href="/proof"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-[#0d0d0d] transition hover:bg-[#e5e5e5]"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-bg px-6 text-sm font-semibold text-ink transition hover:bg-surface-hover"
             >
               Fault Lab
             </Link>
             <Link
               href="/ledger"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 px-7 text-[15px] font-semibold text-white transition hover:bg-white/10"
+              className="inline-flex h-12 items-center justify-center rounded-full border border-inverse-border px-6 text-sm font-semibold text-bg transition hover:bg-inverse-border"
             >
               Ledger
             </Link>
