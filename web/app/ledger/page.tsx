@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AlertBanner, type AlertLevel } from "@/components/AlertBanner";
+import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch, type ActionItem } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 
 export default function LedgerPage() {
   const [actions, setActions] = useState<ActionItem[]>([]);
@@ -62,28 +65,20 @@ export default function LedgerPage() {
       </div>
 
       {flash && (
-        <div
+        <AlertBanner
+          level={
+            flash.level === "confirmed" || flash.level === "failed"
+              ? (flash.level as AlertLevel)
+              : "unknown"
+          }
           role="status"
-          className={`mb-6 rounded-2xl border px-5 py-3.5 text-[14px] font-medium ${
-            flash.level === "confirmed"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : flash.level === "failed"
-                ? "border-red-200 bg-red-50 text-red-900"
-                : "border-amber-200 bg-amber-50 text-amber-900"
-          }`}
+          className="font-medium"
         >
           {flash.msg}
-        </div>
+        </AlertBanner>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
       <div className="overflow-x-auto rounded-3xl border border-[#ebebeb] bg-white">
         <table className="w-full border-collapse text-left text-[13px]">
@@ -109,24 +104,7 @@ export default function LedgerPage() {
               actions.map((a) => (
                 <tr key={a.id} className="align-top transition hover:bg-[#fafafa]">
                   <td className="px-5 py-4">
-                    {a.status === "confirmed" ? (
-                      <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700">
-                        &#10003; Confirmed
-                      </span>
-                    ) : a.status === "unknown" || a.status === "pending" ? (
-                      <span className="inline-block rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-bold text-amber-800">
-                        {a.status}
-                      </span>
-                    ) : (
-                      <span className="inline-block rounded-full bg-red-50 px-2.5 py-1 text-[12px] font-bold text-red-700">
-                        Failed
-                      </span>
-                    )}
-                    {a.needs_human && (
-                      <div className="mt-1 text-[11px] font-bold text-amber-700">
-                        needs_human
-                      </div>
-                    )}
+                    <StatusBadge status={a.status} needsHuman={a.needs_human} />
                   </td>
                   <td className="px-5 py-4">
                     <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 text-[12px] font-semibold text-[#525252]">
@@ -156,7 +134,7 @@ export default function LedgerPage() {
                     )}
                   </td>
                   <td className="whitespace-nowrap px-5 py-4 font-mono text-[12px] text-[#8c8c8c]">
-                    {a.updated_at.slice(0, 19).replace("T", " ")}
+                    {formatTimestamp(a.updated_at)}
                   </td>
                   <td className="px-5 py-4">
                     {a.status === "unknown" && a.vendor_order_id && a.check_count < 7 ? (

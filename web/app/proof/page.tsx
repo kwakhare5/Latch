@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AlertBanner, type AlertLevel } from "@/components/AlertBanner";
+import { StatCard } from "@/components/StatCard";
 import { apiFetch, type ProofMetrics, type SessionStats } from "@/lib/api";
+import { formatPercent } from "@/lib/format";
 
 interface ProofPayload {
   selected_adapter: "stub" | "dineout";
@@ -96,96 +99,66 @@ export default function ProofPage() {
       </div>
 
       {demoFlash && (
-        <div
+        <AlertBanner
+          level={
+            demoFlash.level === "confirmed" || demoFlash.level === "failed"
+              ? (demoFlash.level as AlertLevel)
+              : "unknown"
+          }
           role="status"
-          className={`mb-6 rounded-2xl border px-5 py-3.5 text-[14px] ${
-            demoFlash.level === "confirmed"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-amber-200 bg-amber-50 text-amber-900"
-          }`}
         >
           <strong>{demoFlash.title}:</strong> {demoFlash.result} &middot;{" "}
           <Link href="/ledger" className="underline">
             View in Ledger
           </Link>
-        </div>
+        </AlertBanner>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
       <section className="grid gap-4 tabular-nums sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">
-            Calls / confirmed (this session)
-          </div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-            {data?.calls_per_confirmed != null
+        <StatCard
+          variant="muted"
+          label="Calls / confirmed (this session)"
+          value={
+            data?.calls_per_confirmed != null
               ? data.calls_per_confirmed.toFixed(2)
-              : "—"}
-          </div>
-          <div className="mt-1 text-[12px] text-[#737373]">
-            {data?.session_stats.booking_calls ?? 0} calls /{" "}
-            {data?.session_stats.confirmed_this_session ?? 0} confirmed
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">
-            Duplicates blocked (this session)
-          </div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-            {data?.session_stats.duplicates_blocked ?? 0}
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">Confirmed (SQL)</div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-emerald-700">
-            {metrics?.confirmed ?? "—"}
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">Unknown rate (SQL)</div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-            {metrics && metrics.unknown_rate !== null
-              ? `${(metrics.unknown_rate * 100).toFixed(1)}%`
-              : metrics
-                ? "0.0%"
-                : "—"}
-          </div>
-          <div className="mt-1 text-[12px] text-[#737373]">
-            {metrics?.unknown ?? 0} unknown / {metrics?.total_actions ?? 0} total
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">
-            Median settle time (SQL)
-          </div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-            {metrics?.median_settle_seconds != null
+              : "—"
+          }
+          subtext={`${data?.session_stats.booking_calls ?? 0} calls / ${data?.session_stats.confirmed_this_session ?? 0} confirmed`}
+        />
+        <StatCard
+          variant="muted"
+          label="Duplicates blocked (this session)"
+          value={data?.session_stats.duplicates_blocked ?? 0}
+        />
+        <StatCard
+          variant="muted"
+          label="Confirmed (SQL)"
+          value={metrics?.confirmed ?? "—"}
+          valueClassName="text-emerald-700"
+        />
+        <StatCard
+          variant="muted"
+          label="Unknown rate (SQL)"
+          value={formatPercent(metrics?.unknown_rate, Boolean(metrics))}
+          subtext={`${metrics?.unknown ?? 0} unknown / ${metrics?.total_actions ?? 0} total`}
+        />
+        <StatCard
+          variant="muted"
+          label="Median settle time (SQL)"
+          value={
+            metrics?.median_settle_seconds != null
               ? `${metrics.median_settle_seconds}s`
-              : "—"}
-          </div>
-        </div>
-
-        <div className="rounded-3xl border border-[#ebebeb] bg-[#f7f7f7] p-6">
-          <div className="text-[13px] font-semibold text-[#737373]">Needs human (SQL)</div>
-          <div className="mt-2 text-[38px] font-extrabold tracking-[-0.04em] text-[#0d0d0d]">
-            {metrics?.needs_human ?? "—"}
-          </div>
-          <div className="mt-1 text-[12px] text-[#737373]">
-            {metrics?.failed ?? 0} failed &middot; {metrics?.pending ?? 0} pending
-          </div>
-        </div>
+              : "—"
+          }
+        />
+        <StatCard
+          variant="muted"
+          label="Needs human (SQL)"
+          value={metrics?.needs_human ?? "—"}
+          subtext={`${metrics?.failed ?? 0} failed · ${metrics?.pending ?? 0} pending`}
+        />
       </section>
 
       <section className="mt-12">

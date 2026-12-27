@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
+import { getAdapterModeDisplay } from "@/lib/format";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
@@ -12,6 +15,27 @@ const NAV_ITEMS = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const [adapterMode, setAdapterMode] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ adapter_mode: string }>("/api/overview")
+      .then((data) => {
+        if (!active) return;
+        setAdapterMode(data.adapter_mode);
+        setOffline(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setOffline(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const mode = getAdapterModeDisplay(adapterMode, offline);
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#ebebeb] bg-white/90 backdrop-blur-md">
@@ -61,8 +85,8 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2.5">
           <span className="hidden whitespace-nowrap items-center gap-1.5 rounded-full bg-[#f5f5f5] px-3 py-1.5 text-[12px] font-semibold text-[#525252] md:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse-dot" />
-            Stub Mode
+            <span className={`h-1.5 w-1.5 rounded-full ${mode.dotClass}`} />
+            {mode.label}
           </span>
           <Link
             href="/proof"

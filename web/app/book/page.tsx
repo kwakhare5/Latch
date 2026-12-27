@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AlertBanner } from "@/components/AlertBanner";
 import { apiFetch, type ActionItem, type Restaurant, type Slot } from "@/lib/api";
 
 export default function BookPage() {
@@ -102,10 +103,7 @@ export default function BookPage() {
       </div>
 
       {booking && booking.status === "confirmed" && (
-        <div
-          role="status"
-          className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-[14px] text-emerald-900"
-        >
+        <AlertBanner level="confirmed">
           <strong>&#10003; Confirmed</strong>
           {deduplicated && " · Duplicate blocked. Showing your first booking."}
           {" · Order ID: "}
@@ -114,14 +112,11 @@ export default function BookPage() {
           <Link href="/ledger" className="underline">
             View in Ledger
           </Link>
-        </div>
+        </AlertBanner>
       )}
 
       {booking && (booking.status === "unknown" || booking.status === "pending") && (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-[14px] text-amber-900"
-        >
+        <AlertBanner level="unknown">
           <strong>Checking — don&apos;t book again.</strong>{" "}
           {booking.needs_human
             ? "Check Swiggy app or call 080-67466729."
@@ -131,27 +126,17 @@ export default function BookPage() {
           <Link href="/ledger" className="underline">
             View in Ledger
           </Link>
-        </div>
+        </AlertBanner>
       )}
 
       {booking && booking.status === "failed" && (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
-        >
+        <AlertBanner level="failed">
           <strong>Failed</strong> &middot;{" "}
           {booking.failure_reason || "The provider rejected the request."}
-        </div>
+        </AlertBanner>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-[14px] text-red-900"
-        >
-          {error}
-        </div>
-      )}
+      {error && <AlertBanner level="failed">{error}</AlertBanner>}
 
       {/* Search Bar */}
       <form
