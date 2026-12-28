@@ -30,7 +30,7 @@ User / Gemini Chat
 | Entry | `app/main.py`, `app/api/`, `web/` | FastAPI JSON API routers (`auth`, `booking`, `ledger`, `proof`) + Next.js App Router UI (`demo_user` in `stub` mode) | HTTP (`localhost:8000`, `localhost:3000`) |
 | Entry | `app/auth.py` | Swiggy OAuth 2.1 + PKCE, single refresh on `401`, encrypted session tokens (`dineout` mode only) | `/auth/login`, `/auth/callback`, `user_sessions` |
 | Entry | `app/llm.py` | Gemini API tool-calling for View 1 Chat box | Calls `app/guard.py` only |
-| Safety | `app/guard.py` | Intent fingerprint, idempotency lock, atomic claim, single gate (`.place_booking` / `.start_cart`), free & paid UPI step order | Python function boundary (enforced by T9 grep test) |
+| Safety | `app/guard.py` | Intent fingerprint, idempotency lock, atomic claim, single gate (`.place_booking` / `.start_cart` / `.finalize_order`), free & paid UPI step order | Python function boundary (enforced by T9 grep test) |
 | Ledger | `app/db.py`, `schema.sql` | Parameterized SQL (`psycopg` v3), `actions` CRUD, boot recovery, SQL proof metrics | Postgres 16 |
 | Recovery | `app/settler.py` | Backoff polling (`10s → 30s → 1m → 2m`, max 7 checks), `429 Retry-After`, `needs_human` flag, manual Check Status | In-process FastAPI background loop |
 | Swiggy Bridge | `app/adapters/base.py` | Shared `BookingAdapter` protocol + normalized results (`Confirmed`, `Failed`, `Unknown`, `RateLimited`) | Provider-neutral interface |
@@ -68,9 +68,9 @@ User / Gemini Chat
 ### Paid UPI booking
 1. **Entry:** User or Gemini Chat selects paid deal.
 2. **Safety (Lock):** Save `pending` row (`payment_state = created`) in **Ledger**.
-3. **Safety (Gate):** `create_cart` (save `cart_key`) → `get_payment_options` → `book_table(paymentMethod="UPI", cartKey=...)` (`payment_state = pending`).
+3. **Safety (Gate):** `start_cart` (save `cart_key`) → `get_payment_options` (require `UPI`) → `place_booking(paymentMethod="UPI", cartKey=...)` → save `vendor_order_id` + `paasId` (and polling bounds in `last_response`) → mark `status = unknown`, `payment_state = pending`.
 4. **External:** User completes payment in Swiggy's own UPI flow.
-5. **Recovery:** **Settler** polls `check_payment_status`; only when paid → `confirm_order` → `get_booking_status` → `confirmed` + `paid`. Abandoned & verified unpaid → `failed` + `abandoned`.
+5. **Recovery:** **Settler** polls `check_payment_status(order_id, paas_id)`. On `success`: call `confirm_order(order_id, paas_id)` only if `confirmed=false` (never auto-retry `confirm_order`), then `get_booking_status` → `confirmed` + `paid`. Abandoned/unpaid → call `get_booking_status` and mark `failed` + `abandoned` only if nothing was booked.
 
 ## Decisions
 - Architectural decisions live in `docs/adr/NNNN-slug.md` (`0001-postgres-write-ahead-guard.md`, `0002-partial-unique-active-intent.md`, `0003-adapter-contract-and-swap.md`).

@@ -53,13 +53,13 @@
   --radius-pill: 9999px;
 
   /* Elevation Shadows */
-  --shadow-tatami-100: 0px 1px 2px rgba(0, 0, 0, 0.04), 0px 2px 6px rgba(0, 0, 0, 0.03);
-  --shadow-tatami-200:
+  --shadow-card-sm: 0px 1px 2px rgba(0, 0, 0, 0.04), 0px 2px 6px rgba(0, 0, 0, 0.03);
+  --shadow-card-md:
     0px 0.175px 1.041px rgba(0, 0, 0, 0.012),
     0px 0.8px 2.925px rgba(0, 0, 0, 0.02),
     0px 2.025px 7.847px rgba(0, 0, 0, 0.027),
     0px 4px 18px rgba(0, 0, 0, 0.04);
-  --shadow-tatami-300:
+  --shadow-card-lg:
     0px 1px 3px rgba(0, 0, 0, 0.04),
     0px 8px 24px rgba(0, 0, 0, 0.07),
     0px 20px 48px rgba(0, 0, 0, 0.06);
@@ -185,7 +185,7 @@ body {
   color: var(--color-ink-muted);
 }
 
-/* Tatami Buttons */
+/* Buttons */
 .btn-primary,
 .btn-secondary,
 .btn-sm {

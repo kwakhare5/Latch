@@ -21,7 +21,7 @@ export default function LedgerPage() {
       const data = await api.ledger();
       setActions(data.actions);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load ledger.");
+      setError(err instanceof Error ? err.message : "Failed to load bookings.");
     } finally {
       setLoading(false);
     }
@@ -53,9 +53,9 @@ export default function LedgerPage() {
       <main className="container-content section-space">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-[640px]">
-            <h1 className="text-heading">Permanent ledger.</h1>
+            <h1 className="text-heading">Bookings.</h1>
             <p className="text-deck mt-3">
-              Zero provider calls on load. Every intent stays in Postgres.
+              Saved locally. Opening this page does not call Swiggy.
             </p>
           </div>
           <button
@@ -84,10 +84,10 @@ export default function LedgerPage() {
             <thead>
               <tr className="border-b border-border-subtle bg-surface-muted text-[12px] font-medium text-ink-muted">
                 <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">State message</th>
-                <th className="px-5 py-3.5">Adapter</th>
+                <th className="px-5 py-3.5">Details</th>
+                <th className="px-5 py-3.5">Mode</th>
                 <th className="px-5 py-3.5">Checks</th>
-                <th className="px-5 py-3.5">Created</th>
+                <th className="px-5 py-3.5">Time</th>
                 <th className="px-5 py-3.5 text-right">Action</th>
               </tr>
             </thead>
@@ -98,7 +98,7 @@ export default function LedgerPage() {
                     colSpan={6}
                     className="px-5 py-10 text-center text-ink-muted"
                   >
-                    Loading ledger...
+                    Loading history...
                   </td>
                 </tr>
               ) : actions.length === 0 ? (
@@ -107,7 +107,7 @@ export default function LedgerPage() {
                     colSpan={6}
                     className="px-5 py-10 text-center text-ink-muted"
                   >
-                    No actions yet. Run the Fault Lab or book a table.
+                    No bookings yet. Book a table or run a test.
                   </td>
                 </tr>
               ) : (
@@ -120,6 +120,7 @@ export default function LedgerPage() {
                       <StatusBadge
                         status={a.status}
                         needsHuman={a.needs_human}
+                        paymentState={a.payment_state}
                       />
                     </td>
                     <td className="px-5 py-4 align-middle">
@@ -130,8 +131,8 @@ export default function LedgerPage() {
                         {a.idempotency_key}
                       </div>
                     </td>
-                    <td className="px-5 py-4 align-middle font-mono text-[12px] text-ink-muted">
-                      {a.adapter}
+                    <td className="px-5 py-4 align-middle text-[13px] text-ink-muted">
+                      {a.adapter === "stub" ? "Demo" : "Live"}
                     </td>
                     <td className="px-5 py-4 align-middle tabular-nums text-ink-muted">
                       {a.check_count}

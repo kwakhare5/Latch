@@ -211,9 +211,43 @@ def test_three_views_booking_manual_check_and_demos():
             assert "metrics" in proof_data
             assert "session_stats" in proof_data
 
-            # Free booking via /api/book confirms cleanly.
+            # Paid intents in stub mode invoke book_paid, pause at unknown/pending, and deduplicate repeats.
             unique_date = f"2027-01-{uuid4().int % 28 + 1:02d}"
             unique_slot = f"18:{uuid4().int % 60:02d}"
+            rp1 = client.post(
+                "/api/book",
+                json={
+                    "restaurant_id": "rest-truffles",
+                    "date": unique_date,
+                    "slot_time": "21:00",
+                    "guests": 2,
+                    "deal_id": "prebook-200",
+                    "amount_inr": 200,
+                },
+            )
+            assert rp1.status_code == 200
+            rp1_data = rp1.json()
+            assert rp1_data["deduplicated"] is False
+            assert rp1_data["action"]["status"] == "unknown"
+            assert rp1_data["action"]["payment_state"] == "pending"
+
+            rp2 = client.post(
+                "/api/book",
+                json={
+                    "restaurant_id": "rest-truffles",
+                    "date": unique_date,
+                    "slot_time": "21:00",
+                    "guests": 2,
+                    "deal_id": "prebook-200",
+                    "amount_inr": 200,
+                },
+            )
+            assert rp2.status_code == 200
+            rp2_data = rp2.json()
+            assert rp2_data["deduplicated"] is True
+            assert rp2_data["action"]["id"] == rp1_data["action"]["id"]
+
+            # Free booking via /api/book confirms cleanly.
             rb = client.post(
                 "/api/book",
                 json={

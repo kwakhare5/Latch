@@ -14,7 +14,7 @@ from app.api.deps import (
     settings,
 )
 from app.db import get_proof_metrics
-from app.guard import book_free
+from app.guard import book_free, book_paid
 
 router = APIRouter()
 
@@ -24,6 +24,8 @@ class BookIntentRequest(BaseModel):
     date: str
     slot_time: str
     guests: int = Field(ge=1, le=12)
+    deal_id: str = ""
+    amount_inr: int | None = Field(default=None, ge=0)
 
 
 @router.get("/api/overview")
@@ -98,18 +100,32 @@ async def api_book(request: Request, intent: BookIntentRequest) -> JSONResponse:
             {"error": "Live Dineout booking writes are not enabled until Phase 6."},
             status_code=400,
         )
+    is_paid = bool(
+        intent.deal_id.strip()
+        or (intent.amount_inr is not None and intent.amount_inr > 0)
+    )
     booking_req = BookingRequest(
         restaurant_id=intent.restaurant_id,
         date=intent.date,
         slot_time=intent.slot_time,
         guests=intent.guests,
+        deal_id=intent.deal_id.strip(),
+        amount_inr=intent.amount_inr,
     )
-    outcome = await book_free(
-        settings.database_url,
-        ctx.adapter,
-        user_id=ctx.user_id,
-        request=booking_req,
-    )
+    if is_paid:
+        outcome = await book_paid(
+            settings.database_url,
+            ctx.adapter,
+            user_id=ctx.user_id,
+            request=booking_req,
+        )
+    else:
+        outcome = await book_free(
+            settings.database_url,
+            ctx.adapter,
+            user_id=ctx.user_id,
+            request=booking_req,
+        )
     record_outcome_stats(
         request.app,
         ctx.adapter.name,

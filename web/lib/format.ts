@@ -6,18 +6,18 @@ export function formatActionLabel(action: LedgerAction): string {
   }
   if (action.status === "confirmed") {
     return action.vendor_order_id
-      ? `✓ Confirmed · ${action.vendor_order_id}`
-      : "✓ Confirmed";
+      ? `✓ Booked · ${action.vendor_order_id}`
+      : "✓ Booked";
   }
   if (action.status === "unknown") {
-    return "Checking — don't book again.";
+    return "Checking status — please don't book again.";
   }
   if (action.status === "failed") {
     return action.failure_reason
       ? `Failed · ${action.failure_reason}`
       : "Failed";
   }
-  return "Pending";
+  return "Starting";
 }
 
 export function formatTimestamp(iso: string): string {

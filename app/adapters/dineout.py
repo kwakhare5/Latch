@@ -1,6 +1,6 @@
-"""Read-only Swiggy Dineout MCP adapter (M0).
+"""Read-only Swiggy Dineout MCP adapter.
 
-Write tools are intentionally absent here until Phase 2 (app/guard.py).
+Write tools are intentionally absent here until Phase 6 (Live Swiggy Swap).
 """
 
 from typing import Any

@@ -63,9 +63,9 @@ export default function ProofPage() {
       <main className="container-content section-space">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-[640px]">
-            <h1 className="text-heading">Proof, not promises.</h1>
+            <h1 className="text-heading">Test the safety net.</h1>
             <p className="text-deck mt-3">
-              Break the booking flow on purpose. Watch Postgres hold.
+              Trigger fake failures and see that only one booking goes through.
             </p>
           </div>
 
@@ -82,7 +82,7 @@ export default function ProofPage() {
                     : "text-ink-muted hover:text-ink-strong"
                 }`}
               >
-                {mode === "stub" ? "Stub Demo" : "Real Dineout"}
+                {mode === "stub" ? "Demo mode" : "Live Swiggy"}
               </button>
             ))}
           </div>
@@ -97,15 +97,15 @@ export default function ProofPage() {
         {/* Metrics Grid */}
         <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {[
-            { label: "Total actions", value: m ? String(m.total_actions) : "—" },
-            { label: "Confirmed", value: m ? String(m.confirmed) : "—" },
-            { label: "Unknown rate", value: m ? formatPercent(m.unknown_rate) : "—" },
+            { label: "Total tries", value: m ? String(m.total_actions) : "—" },
+            { label: "Booked", value: m ? String(m.confirmed) : "—" },
+            { label: "Unconfirmed", value: m ? formatPercent(m.unknown_rate) : "—" },
             {
-              label: "Median settle",
+              label: "Check time",
               value: m ? formatSeconds(m.median_settle_seconds) : "—",
             },
             {
-              label: "Duplicates blocked",
+              label: "Duplicates stopped",
               value: proof
                 ? String(proof.session_stats.duplicates_blocked)
                 : "—",
@@ -142,10 +142,10 @@ export default function ProofPage() {
           <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
             <div>
               <h2 className="text-[18px] font-semibold text-ink-strong">
-                Double-click race
+                Double-click test
               </h2>
               <p className="text-body mt-2">
-                Fire two bookings at once.
+                Sends two bookings at the same time. Only one goes through.
               </p>
             </div>
             <button
@@ -161,10 +161,10 @@ export default function ProofPage() {
           <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
             <div>
               <h2 className="text-[18px] font-semibold text-ink-strong">
-                Timeout mid-flight
+                Timeout test
               </h2>
               <p className="text-body mt-2">
-                Simulate an unknown response.
+                Drops the reply mid-booking. Saves it to check later instead of retrying.
               </p>
             </div>
             <button
@@ -180,11 +180,10 @@ export default function ProofPage() {
           <div className="flex flex-col justify-between rounded-2xl border border-border-base bg-white p-6">
             <div>
               <h2 className="text-[18px] font-semibold text-ink-strong">
-                Crash recovery
+                Crash test
               </h2>
               <p className="text-body mt-2">
-                Leftover <code className="font-mono text-[13px]">pending</code>{" "}
-                becomes <code className="font-mono text-[13px]">unknown</code>.
+                Simulates a restart mid-booking. Marks it to check instead of re-booking.
               </p>
             </div>
             <button

@@ -185,8 +185,15 @@ def test_t8_crash_recovery_marks_pending_unknown() -> None:
 
 def test_t9_grep_gate_enforces_single_gate_and_vendor_isolation() -> None:
     app_dir = REPO_ROOT / "app"
-    write_call_tokens = (".place_booking", ".start_cart")
-    vendor_tool_tokens = ('"book_table"', "'book_table'", '"create_cart"', "'create_cart'")
+    write_call_tokens = (".place_booking", ".start_cart", ".finalize_order")
+    vendor_tool_tokens = (
+        '"book_table"',
+        "'book_table'",
+        '"create_cart"',
+        "'create_cart'",
+        '"confirm_order"',
+        "'confirm_order'",
+    )
 
     write_violations: list[str] = []
     vendor_violations: list[str] = []

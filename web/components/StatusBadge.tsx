@@ -3,14 +3,19 @@ import type { ActionStatus } from "@/lib/api";
 interface StatusBadgeProps {
   status: ActionStatus;
   needsHuman?: boolean;
+  paymentState?: string | null;
 }
 
-export function StatusBadge({ status, needsHuman }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  needsHuman,
+  paymentState,
+}: StatusBadgeProps) {
   if (needsHuman) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-[12px] font-medium text-status-warning">
         <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
-        needs_human
+        Needs you
       </span>
     );
   }
@@ -18,7 +23,15 @@ export function StatusBadge({ status, needsHuman }: StatusBadgeProps) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-soft px-2.5 py-0.5 text-[12px] font-medium text-status-success">
         <span className="h-1.5 w-1.5 rounded-full bg-status-success" />
-        confirmed
+        Booked
+      </span>
+    );
+  }
+  if (status === "unknown" && paymentState === "pending") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-[12px] font-medium text-status-warning">
+        <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
+        Awaiting payment
       </span>
     );
   }
@@ -26,7 +39,7 @@ export function StatusBadge({ status, needsHuman }: StatusBadgeProps) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-soft px-2.5 py-0.5 text-[12px] font-medium text-status-warning">
         <span className="h-1.5 w-1.5 rounded-full bg-status-warning" />
-        unknown
+        Checking
       </span>
     );
   }
@@ -34,14 +47,14 @@ export function StatusBadge({ status, needsHuman }: StatusBadgeProps) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-[#b91c1c]">
         <span className="h-1.5 w-1.5 rounded-full bg-status-error" />
-        failed
+        Failed
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-neutral px-2.5 py-0.5 text-[12px] font-medium text-ink-muted">
       <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-      pending
+      Starting
     </span>
   );
 }

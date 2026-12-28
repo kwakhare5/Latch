@@ -134,13 +134,13 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Paid prebook deal (UPI):**
   1. Re-check slot (`get_available_slots`)
   2. Insert `pending` row (`payment_state = created`)
-  3. Call `create_cart` → save `cart_key`
-  4. Call `get_payment_options` (show UPI)
-  5. Call `book_table(paymentMethod="UPI", cartKey=...)` → `payment_state = pending`
+  3. Call `create_cart` → save `cart_key` (if `Failed`, mark `failed` + `failed`; if `Unknown`/`429`, mark `unknown` + `needs_human = true`)
+  4. Call `get_payment_options` (verify `UPI` is available; otherwise mark `failed` + `failed`)
+  5. Call `book_table(paymentMethod="UPI", cartKey=...)` → save `vendor_order_id`, `paasId` (and `pollingIntervalInMs` / `maxTimeToPollForInMs` in `last_response`) → mark `status = unknown`, `payment_state = pending`
   6. User pays in Swiggy's own UPI flow (Latch never touches card/PIN/bank details)
-  7. Poll `check_payment_status` (respecting backoff)
-  8. Only when paid: call `confirm_order`, then `get_booking_status` → `confirmed` + `paid`
-  9. If abandoned & verified unpaid: `failed` + `abandoned`. If unclear: `unknown`. Never create a second cart for the same intent.
+  7. Poll `check_payment_status(orderId, paasId)` (respecting `pollingIntervalInMs` / `maxTimeToPollForInMs` and backoff; stop on terminal `success`, `failed`, `cancelled`, `refund-initiated`, `cart_changed`)
+  8. When `success`: if `confirmed=false`, call `confirm_order(orderId, paasId)` (never auto-retry on `Unknown`/`429`; keep `payment_state = paid`, `status = unknown`, `needs_human = true`), then `get_booking_status` → `confirmed` + `paid`
+  9. If abandoned/unpaid: call `get_booking_status`; mark `failed` + `abandoned` only when status agrees nothing was booked. If unclear: stay `unknown`. Never create a second cart for the same intent.
 
 ---
 

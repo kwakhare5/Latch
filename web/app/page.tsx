@@ -1,73 +1,45 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
-import { CheckCircleIcon, NotionLogoMark } from "@/components/Icons";
-import { api, type OverviewResponse } from "@/lib/api";
-import { formatPercent, formatSeconds } from "@/lib/format";
+import { CheckCircleIcon, LatchLogoMark } from "@/components/Icons";
 
 const PROBLEMS = [
   {
     title: "Double taps.",
-    body: "One retry shouldn\u2019t book two tables.",
+    body: "One retry shouldn’t book two tables.",
   },
   {
-    title: "Timeouts.",
-    body: "Unknown state beats blind retries.",
+    title: "Dropped replies.",
+    body: "When a request times out, we check first instead of trying again.",
   },
   {
-    title: "Ghost bookings.",
-    body: "Postgres knows before you click again.",
+    title: "Lost bookings.",
+    body: "Every booking is saved so you always have the receipt.",
   },
 ];
 
 const PIPELINE = [
   {
     step: "01",
-    name: "Guard",
-    desc: "Locks the key before Swiggy is called.",
+    name: "Save first",
+    desc: "Writes down your booking before calling Swiggy.",
     badge: "bg-[#fff2e2] text-[#a65300]",
   },
   {
     step: "02",
-    name: "Ledger",
-    desc: "Records every attempt forever.",
+    name: "Book once",
+    desc: "Blocks duplicate taps and double charges for the same slot.",
     badge: "bg-[#e8f5eb] text-[#14832b]",
   },
   {
     step: "03",
-    name: "Settler",
-    desc: "Resolves unknown rows with zero duplicates.",
+    name: "Check if unsure",
+    desc: "Follows up on timeouts and pending payments automatically.",
     badge: "bg-surface-neutral text-ink-muted",
   },
 ];
 
 export default function HomePage() {
-  const [overview, setOverview] = useState<OverviewResponse | null>(null);
-  const [offline, setOffline] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .overview()
-      .then((data) => {
-        if (active) {
-          setOverview(data);
-          setOffline(false);
-        }
-      })
-      .catch(() => {
-        if (active) setOffline(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const m = overview?.metrics;
-
   return (
     <div className="min-h-screen bg-bg text-ink">
       <Navbar />
@@ -78,96 +50,90 @@ export default function HomePage() {
           <div className="mx-auto max-w-[700px] text-center">
             <h1 className="text-display">Book once. Never twice.</h1>
             <p className="text-deck mx-auto mt-4 max-w-[500px]">
-              An idempotent guard, permanent ledger, and auto-settler for Swiggy
-              Dineout.
+              Safe Swiggy Dineout bookings that stop double bookings and keep
+              every receipt.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/proof" className="btn-primary">
-                Open Proof Lab
-              </Link>
-              <Link href="/book" className="btn-secondary">
+              <Link href="/book" className="btn-primary">
                 Book a table
               </Link>
+              <a href="#how-it-works" className="btn-secondary">
+                See how it works
+              </a>
             </div>
           </div>
 
-          {/* Live Postgres Showcase Card */}
+          {/* Before / After Comparison Card (100% self-contained) */}
           <div
-            className="mx-auto mt-14 max-w-[1060px] rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8"
-            style={{ boxShadow: "var(--shadow-tatami-200)" }}
+            className="mx-auto mt-14 max-w-[1000px] rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8"
+            style={{ boxShadow: "var(--shadow-card-md)" }}
           >
-            <div className="rounded-xl border border-border-base bg-white p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-5">
-                <div className="flex items-center gap-2.5">
-                  <NotionLogoMark className="h-6 w-6" />
-                  <span className="text-[15px] font-semibold text-ink-strong">
-                    Live Postgres Ledger
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div className="rounded-xl border border-border-base bg-white p-6">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-4">
+                  <span className="text-[14px] font-semibold text-ink-strong">
+                    Without Latch
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-[#b91c1c]">
+                    2 bookings
                   </span>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium ${
-                    offline
-                      ? "bg-[#fef2f2] text-[#b91c1c]"
-                      : overview
-                      ? "bg-status-success-soft text-status-success"
-                      : "bg-surface-neutral text-ink-muted"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      offline
-                        ? "bg-status-error"
-                        : overview
-                        ? "bg-status-success"
-                        : "bg-accent"
-                    }`}
-                  />
-                  {offline
-                    ? "Backend offline"
-                    : overview
-                    ? `Mode: ${overview.adapter_mode}`
-                    : "Connecting..."}
-                </span>
+                <ol className="mt-5 space-y-3 text-[14px] text-ink-muted">
+                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
+                    <span>Click Book (network drops)</span>
+                    <span className="font-mono text-[12px] text-ink-subtle">timeout</span>
+                  </li>
+                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
+                    <span>Retry same table</span>
+                    <span className="font-mono text-[12px] text-[#b91c1c]">booked #2</span>
+                  </li>
+                  <li className="flex items-center justify-between rounded-lg bg-[#fef2f2] px-3.5 py-2.5 text-[#b91c1c]">
+                    <span>Result</span>
+                    <span className="font-semibold">Booked twice</span>
+                  </li>
+                </ol>
               </div>
 
-              <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {[
-                  { label: "Total actions", value: m ? String(m.total_actions) : "—" },
-                  { label: "Confirmed", value: m ? String(m.confirmed) : "—" },
-                  { label: "Unknown rate", value: m ? formatPercent(m.unknown_rate) : "—" },
-                  { label: "Median settle", value: m ? formatSeconds(m.median_settle_seconds) : "—" },
-                ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-xl border border-border-subtle bg-surface-muted p-4"
-                  >
-                    <div className="text-[12px] font-medium text-ink-muted">
-                      {stat.label}
-                    </div>
-                    <div className="mt-1.5 text-[28px] font-semibold tracking-[-0.02em] text-ink-strong tabular-nums">
-                      {stat.value}
-                    </div>
+              <div className="rounded-xl border border-border-base bg-white p-6">
+                <div className="flex items-center justify-between border-b border-border-subtle pb-4">
+                  <div className="flex items-center gap-2">
+                    <LatchLogoMark className="h-5 w-5" />
+                    <span className="text-[14px] font-semibold text-ink-strong">
+                      With Latch
+                    </span>
                   </div>
-                ))}
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 text-[13px] text-ink-muted">
-                <div className="flex items-center gap-2">
-                  <CheckCircleIcon className="h-[18px] w-[18px] shrink-0" />
-                  <span>
-                    Write-before-call invariant active · Single gate in{" "}
-                    <code className="font-mono text-[12px] text-ink-strong">
-                      app/guard.py
-                    </code>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-soft px-2.5 py-0.5 text-[12px] font-medium text-status-success">
+                    1 booking
                   </span>
                 </div>
-                <Link
-                  href="/ledger"
-                  className="font-medium text-ink-strong hover:underline underline-offset-4"
-                >
-                  Inspect ledger &rarr;
-                </Link>
+                <ol className="mt-5 space-y-3 text-[14px] text-ink-muted">
+                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
+                    <span>Save request &amp; lock slot</span>
+                    <span className="font-mono text-[12px] text-ink-subtle">saved</span>
+                  </li>
+                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
+                    <span>Retry same table</span>
+                    <span className="font-mono text-[12px] text-status-success">blocked</span>
+                  </li>
+                  <li className="flex items-center justify-between rounded-lg bg-status-success-soft px-3.5 py-2.5 text-status-success">
+                    <span>Result</span>
+                    <span className="font-semibold">Booked once</span>
+                  </li>
+                </ol>
               </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-[13px] text-ink-muted border border-border-subtle">
+              <div className="flex items-center gap-2">
+                <CheckCircleIcon className="h-[18px] w-[18px] shrink-0" />
+                <span>Works for free tables and paid UPI deals.</span>
+              </div>
+              <Link
+                href="/ledger"
+                className="font-medium text-ink-strong hover:underline underline-offset-4"
+              >
+                View bookings &rarr;
+              </Link>
             </div>
           </div>
         </section>
@@ -187,9 +153,12 @@ export default function HomePage() {
         </section>
 
         {/* How It Works */}
-        <section className="container-content section-space border-t border-border-subtle">
+        <section
+          id="how-it-works"
+          className="container-content section-space border-t border-border-subtle"
+        >
           <h2 className="text-heading max-w-[760px]">
-            Write first. Call once. Settle automatically.
+            Save first. Book once. Check if unsure.
           </h2>
 
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -205,7 +174,7 @@ export default function HomePage() {
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${item.badge}`}
                   >
-                    Active
+                    Always on
                   </span>
                 </div>
                 <div className="mt-5">
@@ -222,14 +191,14 @@ export default function HomePage() {
         {/* Endcap */}
         <section className="container-content flex flex-col items-center justify-center border-t border-border-subtle py-20 text-center">
           <h2 className="text-heading max-w-[600px]">
-            Every booking, exactly once.
+            One click, one table.
           </h2>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/proof" className="btn-primary">
-              Run the Fault Lab
+            <Link href="/book" className="btn-primary">
+              Book a table
             </Link>
             <Link href="/ledger" className="btn-secondary">
-              View Ledger
+              View bookings
             </Link>
           </div>
         </section>

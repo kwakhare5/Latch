@@ -30,7 +30,7 @@ export interface ProofMetrics {
   needs_human: number;
   unknown_rate: number | null;
   median_settle_seconds: number | null;
-  failures_by_tool: Array<{ tool_name: string; count: number }>;
+  failures_by_tool: Record<string, number>;
 }
 
 export interface OverviewResponse {
@@ -54,6 +54,8 @@ export interface Restaurant {
 export interface Slot {
   time?: string;
   slot_time?: string;
+  deal_id?: string;
+  amount_inr?: number;
   label?: string;
   available?: boolean;
   is_free?: boolean;
@@ -149,6 +151,8 @@ export const api = {
     date: string;
     slot_time: string;
     guests: number;
+    deal_id?: string;
+    amount_inr?: number;
   }) =>
     fetchJson<BookResponse>("/api/book", {
       method: "POST",

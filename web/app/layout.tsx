@@ -20,7 +20,7 @@ const newsreader = Newsreader({
 export const metadata: Metadata = {
   title: "Latch — Book once. Never twice.",
   description:
-    "An idempotent guard, permanent ledger, and auto-settler for Swiggy Dineout.",
+    "Stops double bookings on Swiggy Dineout and keeps a record of every try.",
 };
 
 export default function RootLayout({

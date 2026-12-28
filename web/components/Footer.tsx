@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NotionLogoMark } from "./Icons";
+import { LatchLogoMark } from "./Icons";
 
 export function Footer() {
   return (
@@ -11,13 +11,13 @@ export function Footer() {
               href="/"
               className="inline-flex items-center gap-2 transition-opacity hover:opacity-80"
             >
-              <NotionLogoMark className="h-6 w-6" />
+              <LatchLogoMark className="h-6 w-6" />
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink-strong">
                 Latch
               </span>
             </Link>
             <p className="max-w-[320px] text-[14px] leading-relaxed text-ink-muted">
-              Exactly-once booking infrastructure for Swiggy Dineout.
+              Book a Swiggy Dineout table once, never twice.
             </p>
           </div>
 
@@ -26,23 +26,23 @@ export function Footer() {
             aria-label="Footer"
           >
             <Link href="/" className="transition-colors hover:text-ink-strong">
-              Overview
+              Home
             </Link>
             <Link href="/book" className="transition-colors hover:text-ink-strong">
               Book
             </Link>
             <Link href="/ledger" className="transition-colors hover:text-ink-strong">
-              Ledger
+              Bookings
             </Link>
-            <Link href="/proof" className="transition-colors hover:text-ink-strong">
-              Proof
+            <Link href="/proof" className="transition-colors hover:text-ink-strong text-ink-subtle">
+              Reliability tests
             </Link>
           </nav>
         </div>
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border-subtle pt-6 text-[13px] text-ink-subtle">
-          <span>Latch v1 · Single-gate guard, ledger, and settler.</span>
-          <span>Postgres 16 · FastAPI · Next.js</span>
+          <span>Latch · Stops double bookings and tracks every try.</span>
+          <span>Built for Swiggy Dineout</span>
         </div>
       </div>
     </footer>

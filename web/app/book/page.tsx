@@ -24,6 +24,14 @@ function getSlotTime(s: Slot): string {
   return String(s.slot_time ?? s.time ?? s.label ?? "20:00");
 }
 
+function getSlotAmountInr(s: Slot): number {
+  return Number(s.amount_inr ?? s.fee_inr ?? 0);
+}
+
+function isPaidSlot(s: Slot): boolean {
+  return Boolean(s.deal_id && s.deal_id.trim()) || getSlotAmountInr(s) > 0;
+}
+
 export default function BookPage() {
   const [query, setQuery] = useState("Indiranagar");
   const [date, setDate] = useState("");
@@ -108,7 +116,7 @@ export default function BookPage() {
         <div className="max-w-[640px]">
           <h1 className="text-heading">Book a table.</h1>
           <p className="text-deck mt-3">
-            Free slots only. Protected by the Latch Guard.
+            Free tables only. Protected from double booking.
           </p>
         </div>
 
@@ -119,7 +127,7 @@ export default function BookPage() {
         >
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
-              Search venues
+              Search restaurants
             </span>
             <input
               type="text"
@@ -154,7 +162,7 @@ export default function BookPage() {
             />
           </label>
           <button type="submit" disabled={loading} className="btn-primary h-11">
-            {loading ? "Searching..." : "Search venues"}
+            {loading ? "Searching..." : "Search restaurants"}
           </button>
         </form>
 
@@ -178,12 +186,13 @@ export default function BookPage() {
                   {formatActionLabel(result.action)}
                 </div>
                 <div className="font-mono text-[12px] text-ink-muted">
-                  key: {result.action.idempotency_key}
+                  Ref: {result.action.idempotency_key}
                 </div>
               </div>
               <StatusBadge
                 status={result.action.status}
                 needsHuman={result.action.needs_human}
+                paymentState={result.action.payment_state}
               />
             </div>
           </div>
@@ -210,7 +219,7 @@ export default function BookPage() {
                     {getRestaurantName(r, idx)}
                   </div>
                   <div className="mt-1 text-[13px] text-ink-muted">
-                    {String(r.locality ?? r.area ?? r.cuisine ?? "Dineout venue")}
+                    {String(r.locality ?? r.area ?? r.cuisine ?? "Restaurant")}
                   </div>
                 </button>
               );
@@ -232,31 +241,41 @@ export default function BookPage() {
                 </p>
               </div>
               <span className="rounded-full bg-surface-hover px-3 py-1 text-[12px] font-medium text-ink-muted">
-                Paid UPI (Phase 4)
+                Paid slots coming soon
               </span>
             </div>
 
             {slots.length === 0 ? (
               <p className="mt-6 text-[14px] text-ink-muted">
-                No free slots returned for this date.
+                No free times on this date.
               </p>
             ) : (
               <div className="mt-6 flex flex-wrap gap-2.5">
                 {slots.map((s, idx) => {
                   const time = getSlotTime(s);
-                  const active = time === selectedSlot;
+                  const paid = isPaidSlot(s);
+                  const amountInr = getSlotAmountInr(s);
+                  const active = !paid && time === selectedSlot;
                   return (
                     <button
                       key={`${time}-${idx}`}
                       type="button"
-                      onClick={() => setSelectedSlot(time)}
+                      disabled={paid}
+                      title={paid ? "Paid slots are coming soon" : undefined}
+                      onClick={() => {
+                        if (!paid) setSelectedSlot(time);
+                      }}
                       className={`rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
-                        active
+                        paid
+                          ? "cursor-not-allowed border border-border-subtle bg-surface-neutral text-ink-subtle opacity-70"
+                          : active
                           ? "bg-black text-white"
                           : "border border-border-base bg-white text-ink-strong hover:bg-surface-neutral"
                       }`}
                     >
-                      {time}
+                      {paid
+                        ? `${time} · ${amountInr > 0 ? `₹${amountInr}` : "Paid"} (coming soon)`
+                        : time}
                     </button>
                   );
                 })}
@@ -270,14 +289,14 @@ export default function BookPage() {
                 onClick={handleConfirm}
                 className="btn-primary disabled:opacity-40"
               >
-                {booking ? "Locking intent..." : "Confirm free booking"}
+                {booking ? "Booking..." : "Book free table"}
               </button>
               <button
                 type="button"
                 disabled
                 className="btn-secondary cursor-not-allowed opacity-50"
               >
-                Paid UPI (Phase 4)
+                Paid slots coming soon
               </button>
             </div>
           </div>

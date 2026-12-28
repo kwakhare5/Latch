@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CloseIcon, MenuIcon, NotionLogoMark } from "./Icons";
+import { CloseIcon, MenuIcon, LatchLogoMark } from "./Icons";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview" },
+  { href: "/", label: "Home" },
   { href: "/book", label: "Book" },
-  { href: "/ledger", label: "Ledger" },
-  { href: "/proof", label: "Proof" },
+  { href: "/ledger", label: "Bookings" },
 ];
 
 export function Navbar() {
@@ -38,7 +37,7 @@ export function Navbar() {
           href="/"
           className="inline-flex items-center gap-2 transition-opacity hover:opacity-80"
         >
-          <NotionLogoMark className="h-7 w-7" />
+          <LatchLogoMark className="h-7 w-7" />
           <span className="text-[18px] font-semibold tracking-[-0.02em] text-ink-strong">
             Latch
           </span>
@@ -70,24 +69,24 @@ export function Navbar() {
         {/* Right CTA (Desktop) */}
         <div className="hidden items-center gap-2 md:flex">
           <Link
-            href="/proof"
+            href="/book"
             className={`btn-sm ${
               scrolled
                 ? "bg-black text-white hover:bg-[rgba(0,0,0,0.8)]"
                 : "bg-[rgba(0,0,0,0.06)] text-ink-strong hover:bg-[rgba(0,0,0,0.1)]"
             }`}
           >
-            Try Proof Lab
+            Book a table
           </Link>
         </div>
 
         {/* Mobile Controls */}
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/proof"
+            href="/book"
             className="btn-sm bg-black text-white"
           >
-            Proof Lab
+            Book
           </Link>
           <button
             type="button"

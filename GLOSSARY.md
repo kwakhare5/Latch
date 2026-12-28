@@ -21,7 +21,7 @@ The single execution gate allowed to invoke protected external write tools (such
 _Avoid_: Wrapper, proxy, middleware, service
 
 **Ledger**:
-The permanent, append-only history of all **Actions** and their outcomes, queried directly without calling the external provider.
+The permanent, append-only history of all **Actions** and their outcomes, queried directly without calling the external provider. Shown to users in the UI as **Bookings**.
 _Avoid_: Audit log, cache, history table
 
 **Settler**:
@@ -29,8 +29,12 @@ The recovery process that checks `unknown` **Actions** using read-only status ca
 _Avoid_: Worker, cron, retry loop
 
 **Unknown**:
-An **Action** outcome where the external call timed out, crashed, or errored ambiguously, so Latch cannot prove whether a booking occurred and must never blindly retry.
+An **Action** outcome that is not yet proven `confirmed` or `failed`—either because an external call timed out, crashed, or errored ambiguously, or because a paid booking is awaiting UPI payment—so Latch must never blindly retry.
 _Avoid_: Failed, pending, error, timeout
+
+**Payment State**:
+The payment lifecycle of an **Action** (`not_needed`, `created`, `pending`, `paid`, `abandoned`, `failed`), tracked alongside `status`. When `status` is `unknown` and **Payment State** is `pending`, the UI labels the row *Awaiting payment*.
+_Avoid_: Payment status, billing state, checkout step
 
 **Needs Human**:
 A flag on an `unknown` **Action** indicating that automated status checks cannot resolve it (no external order ID exists, or checks were exhausted), requiring the user to verify directly in the provider app or support line.
