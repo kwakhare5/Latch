@@ -1,41 +1,24 @@
 import Link from "next/link";
+import { FaqAccordion } from "@/components/FaqAccordion";
 import { Footer } from "@/components/Footer";
+import { HeroShowcase } from "@/components/HeroShowcase";
 import { Navbar } from "@/components/Navbar";
-import { CheckCircleIcon, LatchLogoMark } from "@/components/Icons";
 
-const PROBLEMS = [
+const COMPARISONS = [
   {
-    title: "Double taps.",
-    body: "One retry shouldn’t book two tables.",
+    case: "Double tap",
+    without: "Two tables booked",
+    withLatch: "One booking, second ignored",
   },
   {
-    title: "Dropped replies.",
-    body: "When a request times out, we check first instead of trying again.",
+    case: "Connection drop",
+    without: "Blind retry, duplicate risk",
+    withLatch: "Checks real status quietly",
   },
   {
-    title: "Lost bookings.",
-    body: "Every booking is saved so you always have the receipt.",
-  },
-];
-
-const PIPELINE = [
-  {
-    step: "01",
-    name: "Save first",
-    desc: "Writes down your booking before calling Swiggy.",
-    badge: "bg-[#fff2e2] text-[#a65300]",
-  },
-  {
-    step: "02",
-    name: "Book once",
-    desc: "Blocks duplicate taps and double charges for the same slot.",
-    badge: "bg-[#e8f5eb] text-[#14832b]",
-  },
-  {
-    step: "03",
-    name: "Check if unsure",
-    desc: "Follows up on timeouts and pending payments automatically.",
-    badge: "bg-surface-neutral text-ink-muted",
+    case: "Paid UPI deal",
+    without: "Confirms or loses track",
+    withLatch: "Waits until payment clears",
   },
 ];
 
@@ -44,161 +27,265 @@ export default function HomePage() {
     <div className="min-h-screen bg-bg text-ink">
       <Navbar />
 
-      <main>
-        {/* Hero */}
-        <section className="container-wide pb-16 pt-12 sm:pt-16 lg:pb-20 lg:pt-18">
-          <div className="mx-auto max-w-[700px] text-center">
-            <h1 className="text-display">Book once. Never twice.</h1>
-            <p className="text-deck mx-auto mt-4 max-w-[500px]">
-              Safe Swiggy Dineout bookings that stop double bookings and keep
-              every receipt.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/book" className="btn-primary">
-                Book a table
-              </Link>
-              <a href="#how-it-works" className="btn-secondary">
-                See how it works
-              </a>
-            </div>
-          </div>
-
-          {/* Before / After Comparison Card (100% self-contained) */}
-          <div
-            className="mx-auto mt-14 max-w-[1000px] rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8"
-            style={{ boxShadow: "var(--shadow-card-md)" }}
-          >
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div className="rounded-xl border border-border-base bg-white p-6">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-4">
-                  <span className="text-[14px] font-semibold text-ink-strong">
-                    Without Latch
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-[#b91c1c]">
-                    2 bookings
-                  </span>
-                </div>
-                <ol className="mt-5 space-y-3 text-[14px] text-ink-muted">
-                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
-                    <span>Click Book (network drops)</span>
-                    <span className="font-mono text-[12px] text-ink-subtle">timeout</span>
-                  </li>
-                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
-                    <span>Retry same table</span>
-                    <span className="font-mono text-[12px] text-[#b91c1c]">booked #2</span>
-                  </li>
-                  <li className="flex items-center justify-between rounded-lg bg-[#fef2f2] px-3.5 py-2.5 text-[#b91c1c]">
-                    <span>Result</span>
-                    <span className="font-semibold">Booked twice</span>
-                  </li>
-                </ol>
-              </div>
-
-              <div className="rounded-xl border border-border-base bg-white p-6">
-                <div className="flex items-center justify-between border-b border-border-subtle pb-4">
-                  <div className="flex items-center gap-2">
-                    <LatchLogoMark className="h-5 w-5" />
-                    <span className="text-[14px] font-semibold text-ink-strong">
-                      With Latch
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-status-success-soft px-2.5 py-0.5 text-[12px] font-medium text-status-success">
-                    1 booking
-                  </span>
-                </div>
-                <ol className="mt-5 space-y-3 text-[14px] text-ink-muted">
-                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
-                    <span>Save request &amp; lock slot</span>
-                    <span className="font-mono text-[12px] text-ink-subtle">saved</span>
-                  </li>
-                  <li className="flex items-center justify-between rounded-lg bg-surface-muted px-3.5 py-2.5">
-                    <span>Retry same table</span>
-                    <span className="font-mono text-[12px] text-status-success">blocked</span>
-                  </li>
-                  <li className="flex items-center justify-between rounded-lg bg-status-success-soft px-3.5 py-2.5 text-status-success">
-                    <span>Result</span>
-                    <span className="font-semibold">Booked once</span>
-                  </li>
-                </ol>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 text-[13px] text-ink-muted border border-border-subtle">
-              <div className="flex items-center gap-2">
-                <CheckCircleIcon className="h-[18px] w-[18px] shrink-0" />
-                <span>Works for free tables and paid UPI deals.</span>
-              </div>
-              <Link
-                href="/ledger"
-                className="font-medium text-ink-strong hover:underline underline-offset-4"
-              >
-                View bookings &rarr;
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 3-Column Problem Row */}
-        <section className="container-content section-space border-t border-border-subtle">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-            {PROBLEMS.map((p) => (
-              <div key={p.title}>
-                <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink-strong">
-                  {p.title}
-                </h2>
-                <p className="text-body mt-2">{p.body}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* How It Works */}
-        <section
-          id="how-it-works"
-          className="container-content section-space border-t border-border-subtle"
-        >
-          <h2 className="text-heading max-w-[760px]">
-            Save first. Book once. Check if unsure.
-          </h2>
-
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {PIPELINE.map((item) => (
-              <div
-                key={item.name}
-                className="flex flex-col justify-between rounded-xl border border-border-base bg-surface-muted p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[12px] text-ink-subtle">
-                    {item.step}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${item.badge}`}
-                  >
-                    Always on
-                  </span>
-                </div>
-                <div className="mt-5">
-                  <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-ink-strong">
-                    {item.name}
-                  </h3>
-                  <p className="text-body mt-1.5">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Endcap */}
-        <section className="container-content flex flex-col items-center justify-center border-t border-border-subtle py-20 text-center">
-          <h2 className="text-heading max-w-[600px]">
-            One click, one table.
-          </h2>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+      <main className="flex flex-col gap-24 pb-24 lg:gap-32 lg:pb-32">
+        {/* 1. Hero Section */}
+        <section className="container-content pt-12 text-center lg:pt-16">
+          <h1 className="text-display mx-auto max-w-[760px]">
+            Book once. Keep what you reserve.
+          </h1>
+          <p className="text-deck mx-auto mt-5 max-w-[540px]">
+            Latch stops double bookings on Swiggy Dineout, handles free and UPI
+            deals cleanly, and saves every receipt.
+          </p>
+          <div className="mt-8 flex flex-col items-center gap-3">
             <Link href="/book" className="btn-primary">
               Book a table
             </Link>
-            <Link href="/ledger" className="btn-secondary">
-              View bookings
+            <span className="text-[13px] text-ink-subtle">
+              Free tables &amp; UPI prebooks for Swiggy Dineout.
+            </span>
+          </div>
+
+          <HeroShowcase />
+        </section>
+
+        {/* 2. Why Latch — Without vs With Comparison */}
+        <section className="container-content">
+          <div className="mx-auto max-w-[820px]">
+            <h2 className="text-heading text-center">Why Latch.</h2>
+            <div className="mt-10 overflow-hidden rounded-[20px] border border-border-base bg-white">
+              <div className="grid grid-cols-[1.1fr_1fr_1.1fr] border-b border-border-base bg-surface-muted px-5 py-3.5 text-[12px] font-medium text-ink-muted">
+                <span>Moment</span>
+                <span>Without Latch</span>
+                <span className="text-ink-strong">With Latch</span>
+              </div>
+              {COMPARISONS.map((row, idx) => (
+                <div
+                  key={row.case}
+                  className={`grid grid-cols-[1.1fr_1fr_1.1fr] items-center gap-3 px-5 py-4 text-[14px] ${
+                    idx !== 0 ? "border-t border-border-subtle" : ""
+                  }`}
+                >
+                  <span className="font-medium text-ink-strong">
+                    {row.case}
+                  </span>
+                  <span className="text-ink-muted">{row.without}</span>
+                  <span className="font-medium text-status-success">
+                    {row.withLatch}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. 6-Column Bento Grid (2 + 3 + 1) */}
+        <section id="features" className="container-content">
+          <h2 className="text-heading text-center">
+            Turn booking into certainty.
+          </h2>
+
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-6">
+            {/* Row 1 Left (col-span-3) */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-border-base bg-white p-6 md:col-span-3">
+              <div className="rounded-[12px] border border-border-subtle bg-[#faf9f7] p-5">
+                <div className="text-[12px] font-medium text-ink-subtle">
+                  Before calling Swiggy
+                </div>
+                <ul className="mt-3.5 space-y-2.5 text-[14px] text-ink-strong">
+                  <li className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                    <span>Intent locked before the request leaves</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
+                    <span>Duplicate taps stop at the door</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-serif text-[24px] font-medium tracking-[-0.015em] text-ink-strong">
+                  One click, one table
+                </h3>
+                <p className="text-body mt-1.5">
+                  Tapping twice on slow Wi-Fi returns the same booking instead
+                  of creating a second one.
+                </p>
+              </div>
+            </div>
+
+            {/* Row 1 Right (col-span-3) */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-border-base bg-white p-6 md:col-span-3">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between rounded-[12px] border border-border-subtle bg-[#faf9f7] px-4 py-3.5">
+                  <div>
+                    <div className="text-[11px] font-medium text-brand">
+                      Booked
+                    </div>
+                    <div className="text-[14px] font-medium text-ink-strong">
+                      Truffles Indiranagar · 8:00 PM
+                    </div>
+                  </div>
+                  <span className="font-mono text-[12px] text-ink-subtle">
+                    ₹0
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-[12px] border border-border-subtle bg-[#faf9f7]/70 px-4 py-3.5">
+                  <div>
+                    <div className="text-[11px] font-medium text-ink-subtle">
+                      Upcoming
+                    </div>
+                    <div className="text-[14px] font-medium text-ink-muted">
+                      Araku Coffee · 9:00 PM
+                    </div>
+                  </div>
+                  <span className="font-mono text-[12px] text-ink-subtle">
+                    UPI
+                  </span>
+                </div>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-serif text-[24px] font-medium tracking-[-0.015em] text-ink-strong">
+                  Always know what’s booked
+                </h3>
+                <p className="text-body mt-1.5">
+                  Every reservation stays visible with its real confirmation
+                  status and order ID.
+                </p>
+              </div>
+            </div>
+
+            {/* Row 2 Col 1 (col-span-2) */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-border-base bg-white p-6 md:col-span-2">
+              <div className="rounded-[12px] border border-border-subtle bg-[#faf9f7] p-4">
+                <div className="text-[11px] text-ink-subtle">Free table</div>
+                <div className="mt-3 space-y-2 border-l-2 border-brand pl-3 text-[13px] text-ink-strong">
+                  <div>1. Lock slot</div>
+                  <div>2. Confirm once</div>
+                </div>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-serif text-[22px] font-medium tracking-[-0.015em] text-ink-strong">
+                  Free tables
+                </h3>
+                <p className="text-body mt-1.5">
+                  Reserve ₹0 tables in one call with zero extra steps.
+                </p>
+              </div>
+            </div>
+
+            {/* Row 2 Col 2 (col-span-2) */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-border-base bg-white p-6 md:col-span-2">
+              <div className="rounded-[12px] border border-border-subtle bg-[#faf9f7] p-4">
+                <div className="text-[13px] text-ink-muted">
+                  Held until payment clears.
+                </div>
+                <div className="mt-4 flex items-center justify-between rounded-full border border-border-base bg-white px-3 py-1.5">
+                  <div className="flex items-end gap-[2px]">
+                    {[6, 11, 8, 12, 7, 9].map((h, i) => (
+                      <span
+                        key={i}
+                        style={{ height: `${h}px` }}
+                        className={`w-[2.5px] rounded-full ${
+                          i < 3 ? "bg-brand" : "bg-[#d6d3d1]"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="font-mono text-[10px] text-ink-muted">
+                    UPI
+                  </span>
+                </div>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-serif text-[22px] font-medium tracking-[-0.015em] text-ink-strong">
+                  UPI prebooks
+                </h3>
+                <p className="text-body mt-1.5">
+                  Order confirmation runs only after payment succeeds.
+                </p>
+              </div>
+            </div>
+
+            {/* Row 2 Col 3 (col-span-2) */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-border-base bg-white p-6 md:col-span-2">
+              <div className="space-y-2 rounded-[12px] border border-border-subtle bg-[#faf9f7] p-4 text-[13px]">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-ink-strong">
+                    <span className="h-2 w-2 rounded-full bg-status-success" />
+                    Booked
+                  </span>
+                  <span className="font-mono text-[11px] text-ink-subtle">
+                    Saved
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-ink-strong">
+                    <span className="h-2 w-2 rounded-full bg-brand" />
+                    Awaiting UPI
+                  </span>
+                  <span className="font-mono text-[11px] text-ink-subtle">
+                    Held
+                  </span>
+                </div>
+              </div>
+              <div className="mt-6">
+                <h3 className="font-serif text-[22px] font-medium tracking-[-0.015em] text-ink-strong">
+                  Stay on top of it
+                </h3>
+                <p className="text-body mt-1.5">
+                  Check any unsure booking without sending another request.
+                </p>
+              </div>
+            </div>
+
+            {/* Row 3 Full Width (col-span-6) */}
+            <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border-base bg-white p-7 md:col-span-6 md:flex-row-reverse md:items-center">
+              <div className="flex items-center gap-3">
+                {[
+                  { label: "Lock", dot: "bg-brand" },
+                  { label: "Pay", dot: "bg-[#2563eb]" },
+                  { label: "Save", dot: "bg-status-success" },
+                ].map((tile) => (
+                  <div
+                    key={tile.label}
+                    className="flex h-20 w-20 flex-col items-center justify-center gap-2 rounded-[16px] border border-border-base bg-[#faf9f7]"
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-full ${tile.dot}`} />
+                    <span className="text-[12px] font-medium text-ink-muted">
+                      {tile.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="max-w-[520px]">
+                <h3 className="font-serif text-[26px] font-medium tracking-[-0.015em] text-ink-strong">
+                  Built for Swiggy Dineout
+                </h3>
+                <p className="text-body mt-2">
+                  Sits quietly in front of Swiggy’s booking tools so every table
+                  is locked first, verified on timeouts, and saved permanently.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. FAQ Accordion */}
+        <section id="faq" className="container-reader">
+          <h2 className="text-heading mb-8 text-center">Questions</h2>
+          <FaqAccordion />
+        </section>
+
+        {/* 5. Bottom Conversion CTA */}
+        <section className="container-content text-center">
+          <h2 className="text-heading">Ready for your next table?</h2>
+          <p className="text-deck mx-auto mt-3 max-w-[440px]">
+            Book free tables or UPI prebook deals once, never twice.
+          </p>
+          <div className="mt-7">
+            <Link href="/book" className="btn-primary">
+              Book a table
             </Link>
           </div>
         </section>

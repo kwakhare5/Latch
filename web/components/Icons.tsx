@@ -3,14 +3,19 @@ import type { SVGProps } from "react";
 export function LatchLogoMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
-      viewBox="0 0 64 64"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       {...props}
     >
-      <path fill="#f59e0b" d="M12 10 H26 V38 H40 V52 H12 Z" />
-      <path fill="#ea580c" d="M32 10 H52 V52 H44 V24 H32 Z" />
+      <circle cx="16" cy="16" r="3" fill="#ff6900" />
+      <circle cx="16" cy="7.5" r="2.7" fill="#ff6900" />
+      <circle cx="23.4" cy="11.8" r="2.5" fill="#ff6900" />
+      <circle cx="23.4" cy="20.2" r="2.5" fill="#ff6900" />
+      <circle cx="16" cy="24.5" r="2.7" fill="#ff6900" />
+      <circle cx="8.6" cy="20.2" r="2.5" fill="#ff6900" />
+      <circle cx="8.6" cy="11.8" r="2.5" fill="#ff6900" />
     </svg>
   );
 }

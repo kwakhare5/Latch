@@ -7,10 +7,11 @@ import { StatusBadge } from "@/components/StatusBadge";
 import {
   api,
   type BookResponse,
+  type LedgerAction,
   type Restaurant,
   type Slot,
 } from "@/lib/api";
-import { formatActionLabel } from "@/lib/format";
+import { formatActionLabel, formatTimestamp } from "@/lib/format";
 
 function getRestaurantId(r: Restaurant, idx: number): string {
   return String(r.restaurant_id ?? r.id ?? `rest-${idx}`);
@@ -49,6 +50,16 @@ export default function BookPage() {
   const [booking, setBooking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BookResponse | null>(null);
+  const [recentBookings, setRecentBookings] = useState<LedgerAction[]>([]);
+
+  useEffect(() => {
+    api
+      .ledger()
+      .then((d) => setRecentBookings(d.actions.slice(0, 6)))
+      .catch(() => {
+        // Keep booking page usable even if recent list cannot load yet.
+      });
+  }, [result]);
 
   async function handleSearch(e?: React.FormEvent) {
     e?.preventDefault();
@@ -123,7 +134,7 @@ export default function BookPage() {
         {/* Search Bar */}
         <form
           onSubmit={handleSearch}
-          className="mt-10 grid grid-cols-1 gap-3 rounded-2xl border border-border-base bg-surface-muted p-4 sm:grid-cols-[1fr_160px_110px_auto] sm:items-end"
+          className="mt-10 grid grid-cols-1 gap-3 rounded-2xl border border-border-base bg-surface-card p-4 sm:grid-cols-[1fr_160px_110px_auto] sm:items-end"
         >
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
@@ -134,7 +145,7 @@ export default function BookPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Indiranagar"
-              className="h-11 w-full rounded-lg border border-border-base bg-white px-3.5 text-[14px] text-ink-strong outline-none focus:border-ink-strong"
+              className="h-11 w-full rounded-[10px] border border-border-base bg-[#faf9f7] px-3.5 text-[14px] text-ink-strong outline-none focus:border-brand"
             />
           </label>
           <label className="block">
@@ -145,7 +156,7 @@ export default function BookPage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="h-11 w-full rounded-lg border border-border-base bg-white px-3 text-[14px] text-ink-strong outline-none focus:border-ink-strong"
+              className="h-11 w-full rounded-[10px] border border-border-base bg-[#faf9f7] px-3 text-[14px] text-ink-strong outline-none focus:border-brand"
             />
           </label>
           <label className="block">
@@ -158,7 +169,7 @@ export default function BookPage() {
               max={12}
               value={guests}
               onChange={(e) => setGuests(Number(e.target.value))}
-              className="h-11 w-full rounded-lg border border-border-base bg-white px-3 text-[14px] text-ink-strong tabular-nums outline-none focus:border-ink-strong"
+              className="h-11 w-full rounded-[10px] border border-border-base bg-[#faf9f7] px-3 text-[14px] text-ink-strong tabular-nums outline-none focus:border-brand"
             />
           </label>
           <button type="submit" disabled={loading} className="btn-primary h-11">
@@ -167,14 +178,14 @@ export default function BookPage() {
         </form>
 
         {error && (
-          <div className="mt-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#b91c1c]">
+          <div className="mt-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-status-error">
             {error}
           </div>
         )}
 
         {/* Booking Outcome */}
         {result && (
-          <div className="mt-6 rounded-2xl border border-border-base bg-white p-6">
+          <div className="mt-6 rounded-2xl border border-border-base bg-surface-card p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 {result.deduplicated && (
@@ -211,8 +222,8 @@ export default function BookPage() {
                   onClick={() => handlePickRestaurant(r, idx)}
                   className={`rounded-2xl border p-5 text-left transition-colors ${
                     active
-                      ? "border-ink-strong bg-surface-neutral"
-                      : "border-border-base bg-white hover:bg-surface-muted"
+                      ? "border-brand bg-surface-muted"
+                      : "border-border-base bg-surface-card hover:bg-surface-muted"
                   }`}
                 >
                   <div className="text-[16px] font-semibold text-ink-strong">
@@ -229,7 +240,7 @@ export default function BookPage() {
 
         {/* Slot Picker */}
         {selectedRest && (
-          <div className="mt-10 rounded-2xl border border-border-base bg-surface-muted p-6 sm:p-8">
+          <div className="mt-10 rounded-2xl border border-border-base bg-surface-card p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-[18px] font-semibold text-ink-strong">
@@ -267,10 +278,10 @@ export default function BookPage() {
                       }}
                       className={`rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
                         paid
-                          ? "cursor-not-allowed border border-border-subtle bg-surface-neutral text-ink-subtle opacity-70"
+                          ? "cursor-not-allowed border border-border-subtle bg-surface-muted text-ink-subtle opacity-70"
                           : active
-                          ? "bg-black text-white"
-                          : "border border-border-base bg-white text-ink-strong hover:bg-surface-neutral"
+                          ? "bg-ink-strong text-surface-card"
+                          : "border border-border-base bg-[#faf9f7] text-ink-strong hover:bg-surface-muted"
                       }`}
                     >
                       {paid
@@ -300,6 +311,38 @@ export default function BookPage() {
               </button>
             </div>
           </div>
+        )}
+
+        {recentBookings.length > 0 && (
+          <section className="mt-14 border-t border-border-subtle pt-10">
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-ink-strong">
+              Recent bookings
+            </h2>
+            <div className="mt-5 overflow-hidden rounded-2xl border border-border-base bg-surface-card">
+              {recentBookings.map((a, idx) => (
+                <div
+                  key={a.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${
+                    idx !== 0 ? "border-t border-border-subtle" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="text-[14px] font-medium text-ink-strong">
+                      {formatActionLabel(a)}
+                    </div>
+                    <div className="mt-0.5 text-[12px] text-ink-subtle">
+                      {formatTimestamp(a.created_at)}
+                    </div>
+                  </div>
+                  <StatusBadge
+                    status={a.status}
+                    needsHuman={a.needs_human}
+                    paymentState={a.payment_state}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
         )}
       </main>
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Inter, Literata } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -9,18 +9,17 @@ const inter = Inter({
   display: "swap",
 });
 
-const newsreader = Newsreader({
+const literata = Literata({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-literata",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Latch — Book once. Never twice.",
   description:
-    "Stops double bookings on Swiggy Dineout and keeps a record of every try.",
+    "Stops double bookings on Swiggy Dineout and keeps every receipt.",
 };
 
 export default function RootLayout({
@@ -29,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`${inter.variable} ${literata.variable}`}>
       <body className="min-h-screen bg-bg text-ink antialiased">
         {children}
       </body>

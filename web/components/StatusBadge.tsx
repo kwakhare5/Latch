@@ -45,15 +45,15 @@ export function StatusBadge({
   }
   if (status === "failed") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-[#b91c1c]">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef2f2] px-2.5 py-0.5 text-[12px] font-medium text-status-error">
         <span className="h-1.5 w-1.5 rounded-full bg-status-error" />
         Failed
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-neutral px-2.5 py-0.5 text-[12px] font-medium text-ink-muted">
-      <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-0.5 text-[12px] font-medium text-ink-muted">
+      <span className="h-1.5 w-1.5 rounded-full bg-brand" />
       Starting
     </span>
   );

@@ -7,7 +7,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Out of scope (v1): Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
 
 ## Stack and commands
-- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Manrope) in `web/`.
+- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Literata + Inter) in `web/`.
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
