@@ -19,6 +19,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Missing capability: check `C:\Users\kwakh\.agents\skills\`, then `C:\Users\kwakh\.agents\docs\skill-index.md`. Ask before installing anything.
 
 ## Project rules and invariants
+- **Copy style:** Simple, YC-style copy everywhere (all pages, whole project): use short, plain sentences and limited words so any visitor understands it in seconds. No unnecessary jargon, model names, internal flags, or dense technical terms unless essential.
 - **Single gate:** No code outside `app/guard.py` may call `.place_booking` or `.start_cart`, and raw `"book_table"` / `"create_cart"` strings may only appear inside `app/adapters/dineout.py` (enforced by automated grep test T9).
 - **No silent fallback:** If `ADAPTER_MODE=dineout` fails, fail loud; never fall back to `StubAdapter`. Demo buttons always target `StubAdapter`.
 - **Write before call:** Commit `pending` row in Postgres *before* any external booking or cart call.
