@@ -33,7 +33,12 @@ class Settings:
     swiggy_redirect_uri: str = ""
     swiggy_mcp_url: str = "https://mcp.swiggy.com/dineout"
     swiggy_auth_base: str = "https://mcp.swiggy.com/auth"
-    gemini_api_key: str = ""
+    allowed_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    )
 
 
 def load_settings(*, load_env_file: bool = True) -> Settings:
@@ -55,10 +60,22 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
         token_encryption_key = os.environ.get("TOKEN_ENCRYPTION_KEY", "").strip()
         swiggy_redirect_uri = os.environ.get("SWIGGY_REDIRECT_URI", "").strip()
 
+    raw_origins = os.environ.get("ALLOWED_ORIGINS", "").strip()
+    allowed_origins = (
+        tuple(o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip())
+        if raw_origins
+        else (
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3001",
+        )
+    )
+
     return Settings(
         database_url=database_url,
         adapter_mode=adapter_mode,
         token_encryption_key=token_encryption_key,
         swiggy_redirect_uri=swiggy_redirect_uri,
-        gemini_api_key=os.environ.get("GEMINI_API_KEY", "").strip(),
+        allowed_origins=allowed_origins,
     )

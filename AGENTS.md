@@ -3,16 +3,16 @@
 Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds project facts and stricter constraints only; do not repeat global rules here.
 
 ## What this is
-- Latch puts an exactly-once **Guard**, permanent **Ledger**, and automatic **Settler** in front of Swiggy Dineout MCP (free + paid UPI) for a single user + built-in Gemini chat.
-- Out of scope (v1): Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
+- Latch puts an exactly-once **Guard**, permanent **Ledger**, and automatic **Settler** in front of Swiggy Dineout MCP (free + paid UPI) for a single user (manual booking only in v1).
+- Out of scope (v1): built-in Gemini chat (v2), Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
 
 ## Stack and commands
-- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`, `google-genai`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Literata + Inter) in `web/`.
+- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Literata + Inter) in `web/`.
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
 - Database: `docker compose up -d` then apply `schema.sql`
-- Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`)
+- Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`)
 
 ## Specialist skills
 - Load from `C:\Users\kwakh\.agents\docs\skill-index.md` -> `C:\Users\kwakh\.agents\library\` only when needed.
@@ -20,7 +20,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 
 ## Project rules and invariants
 - **Copy style:** Simple, YC-style copy everywhere (all pages, whole project): use short, plain sentences and limited words so any visitor understands it in seconds. No unnecessary jargon, model names, internal flags, or dense technical terms unless essential.
-- **Single gate:** No code outside `app/guard.py` may call `.place_booking` or `.start_cart`, and raw `"book_table"` / `"create_cart"` strings may only appear inside `app/adapters/dineout.py` (enforced by automated grep test T9).
+- **Single gate:** No code outside `app/guard.py` may call `.place_booking`, `.start_cart`, or `.finalize_order`, and raw `"book_table"`, `"create_cart"`, or `"confirm_order"` strings may only appear inside `app/adapters/dineout.py` (enforced by automated grep test T9).
 - **No silent fallback:** If `ADAPTER_MODE=dineout` fails, fail loud; never fall back to `StubAdapter`. Demo buttons always target `StubAdapter`.
 - **Write before call:** Commit `pending` row in Postgres *before* any external booking or cart call.
 - **Active-intent uniqueness:** `UNIQUE (idempotency_key)` + partial unique index on `(user_id, adapter, tool_name, request_fingerprint) WHERE status IN ('pending', 'unknown', 'confirmed')`. Fresh retry allowed only after proven `failed`.
@@ -38,9 +38,9 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Never swap to or modify the production Neon DB, push, or deploy without explicit user approval.
 
 ## Folder map and doc map
-- `app/`: FastAPI backend (`main.py`, `api/`, `auth.py`, `db.py`, `guard.py`, `settler.py`, `llm.py`, `adapters/`)
+- `app/`: FastAPI backend (`main.py`, `api/`, `auth.py`, `db.py`, `guard.py`, `settler.py`, `adapters/`)
 - `web/`: Next.js frontend (`app/`, `components/`, `lib/`)
-- `tests/`: Proof tests T1–T9 (`test_guard_proof.py`)
+- `tests/`: Proof tests T1–T9 + unit tests (`test_guard_proof.py`, `test_paid_upi_proof.py`, `test_settler_and_web.py`, `test_oauth_refresh.py`, `test_dineout_adapter.py`)
 - `docs/adr/`: Architectural Decision Records (`0001`, `0002`, `0003`)
-- `.scratch/latch-v1/`: Active feature spec and ticket tracker
+- `.scratch/phase-6-live-swiggy/`: Active feature spec and ticket tracker
 - Docs present: `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `GLOSSARY.md`, `TASKS.md`, `JOURNAL.md`, `docs/adr/`

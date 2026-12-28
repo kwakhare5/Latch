@@ -45,18 +45,17 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 
 ---
 
-## Phase 5 — Built-in Gemini Chat
-**Goal:** Natural-language booking routed exclusively through `guard.py`.
+## Phase 5 — Built-in Gemini Chat (Deferred to v2)
+**Goal:** Manual booking only for v1. Natural-language booking chat via `guard.py` is deferred to v2.
 
-- [ ] **Task 5.1:** Add `app/llm.py` (Gemini tool-calling via `google-genai`, calling `guard.py` only) and wire the Chat panel into View 1 (graceful disabled message when `GEMINI_API_KEY` is empty).
-  - _Verification:_ With `GEMINI_API_KEY` set, a chat request routes through `guard.py` and writes to `actions`.
+- [ ] **Task 5.1 (Deferred to v2):** Add `app/llm.py` (Gemini tool-calling via `google-genai`, calling `guard.py` only) and wire the Chat panel into View 1 (graceful disabled message when `GEMINI_API_KEY` is empty).
 
 ---
 
 ## Phase 6 — Live Swiggy Swap & Production Launch
 **Goal:** Swap `ADAPTER_MODE=dineout` once Swiggy clears the `403` (zero rewrite of `guard.py`/`db.py`/`settler.py`/UI).
 
-- [ ] **Task 6.1:** Fix `refresh_access_token` in `app/auth.py` to send `json={...}` instead of form-encoded `data={...}` per Swiggy's `authenticate.md`.
-- [ ] **Task 6.2:** Implement `BookingAdapter` write methods in `app/adapters/dineout.py` (sole owner of raw `"book_table"`/`"create_cart"` strings) and verify 1 real ₹0 free booking on `localhost:8000` (only with explicit user confirmation).
+- [x] **Task 6.1:** Fix `refresh_access_token` in `app/auth.py` to send `json={...}` instead of form-encoded `data={...}` per Swiggy's `authenticate.md`.
+- [ ] **Task 6.2:** Implement `BookingAdapter` write methods in `app/adapters/dineout.py` (done, `28 passed`) and verify 1 real ₹0 free booking on `localhost:8000` (pending user approval + Swiggy clearing the `403`).
 - [ ] **Task 6.3:** Record 2–3 minute demo video and submit at `mcp.swiggy.com/builders/access`.
 - [ ] **Task 6.4:** Apply frozen `schema.sql` to Neon Postgres and swap `DATABASE_URL` in production env (only with explicit user approval).

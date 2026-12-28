@@ -3,7 +3,7 @@
 > **One-liner:** MCP servers let AI agents double-book and lose the receipt. **Latch** puts exactly-once execution and a permanent booking history in front of Swiggy Dineout—proven against real bookings, timeouts, and crashes.
 
 Status: Final draft for build.  
-Scope: **v1** = Latch core + Swiggy Dineout (free + paid UPI). **v2** = Swiggy Scenes adapter (events & shows).
+Scope: **v1** = Latch core + Swiggy Dineout (free + paid UPI, manual booking only). **v2** = Built-in Gemini chat + Swiggy Scenes adapter (events & shows).
 
 ---
 
@@ -59,9 +59,9 @@ Checked directly against `mcp.swiggy.com`:
 
 Server-rendered HTML + plain CSS served directly from FastAPI.
 
-### View 1 — Book (Manual + Chat)
+### View 1 — Book (Manual)
 - **Manual mode:** pick city/area, party size, date/time → search restaurants (`search_restaurants_dineout`) → inspect details/slots (`get_restaurant_details`, `get_available_slots`) → click **Book Table** (free or paid UPI).
-- **Chat mode:** a small chat box (*"Book a table for 4 in Indiranagar at 8pm"*) where an LLM calls Latch's wrapped tools.
+- *(Chat mode via Gemini is deferred to v2.)*
 - Shows clear plain-English states: empty, loading, no slots (with nearby time shifts), confirmed (green tick + `orderId`), pending payment, `unknown` (*"Checking with Swiggy—do not book again"*), and failed.
 
 ### View 2 — Booking History (Ledger)
@@ -148,7 +148,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 
 - **OAuth 2.1 + PKCE (S256)** user login.
 - Access & refresh tokens stored **server-side only**, encrypted per `user_id`—never in URLs, browser storage, or logs.
-- Latch v1 is a web app + built-in chat box only (does not expose an external MCP server until v2).
+- Latch v1 is a web app with manual booking only (built-in Gemini chat and external MCP server exposure are deferred to v2).
 - On `401`: refresh once via `POST /auth/token`. If refresh fails, prompt login again. **Never** retry a booking call after a `401`.
 - Rate-limit safety: honor HTTP `429` `Retry-After`, no background slot polling, opening Ledger makes zero Swiggy calls.
 - Never show raw stack traces, tokens, or other users' order IDs. Never show a green tick without `confirmed`.
@@ -186,6 +186,7 @@ Once v1 (Latch core + Dineout) is shipped and proven, add **Swiggy Scenes** (`mc
 
 ## 13. Deliberately out of scope
 
+- **Built-in Gemini chat:** Deferred to v2 (manual booking only in v1).
 - **Cancel / reschedule / refunds:** Not exposed by Swiggy MCP.
 - **Shared friend links, bill splitting, group chat, waitlists, reviews.**
 - **Microservices, Redis, Celery, Kubernetes, React.**

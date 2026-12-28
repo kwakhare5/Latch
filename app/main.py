@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, booking, dineout, ledger, proof
+from app.api import auth, booking, ledger, proof
 from app.api.deps import DEMO_USER_ID, ensure_state, settings
 from app.db import recover_pending_actions
 from app.settler import run_settler_loop
@@ -39,12 +39,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Latch", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3001",
-        "http://127.0.0.1:3001",
-    ],
+    allow_origins=list(settings.allowed_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -58,12 +53,11 @@ def health() -> JSONResponse:
         with conn.cursor() as cur:
             cur.execute("SELECT 1")
             ok = cur.fetchone() == (1,)
-    return JSONResponse({"ok": ok, "phase": "phase-3", "adapter_mode": settings.adapter_mode})
+    return JSONResponse({"ok": ok, "phase": "phase-6", "adapter_mode": settings.adapter_mode})
 
 
 app.include_router(auth.router)
 app.include_router(booking.router)
-app.include_router(dineout.router)
 app.include_router(ledger.router)
 app.include_router(proof.router)
 

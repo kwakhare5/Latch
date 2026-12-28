@@ -5,7 +5,6 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.adapters.base import BookingRequest
-from app.adapters.stub import StubAdapter
 from app.api.deps import (
     current_user_and_adapter,
     record_outcome_stats,
@@ -54,12 +53,13 @@ async def api_restaurants(
                 "restaurants": [],
             }
         )
-    if not isinstance(ctx.adapter, StubAdapter):
+    try:
+        restaurants = await ctx.adapter.search_restaurants(q, 12.9716, 77.6412)
+    except Exception as exc:
         return JSONResponse(
-            {"error": "Live Dineout writes are scheduled for Phase 6."},
-            status_code=400,
+            {"error": f"Failed to load restaurants from {ctx.adapter.name}: {type(exc).__name__}"},
+            status_code=502,
         )
-    restaurants = await ctx.adapter.search_restaurants(q, 12.9716, 77.6412)
     return JSONResponse(
         {
             "adapter_mode": settings.adapter_mode,
@@ -80,13 +80,14 @@ async def api_restaurant_slots(
     ctx = current_user_and_adapter(request)
     if not ctx.is_authenticated or ctx.adapter is None:
         return JSONResponse({"error": "Not authenticated"}, status_code=401)
-    if not isinstance(ctx.adapter, StubAdapter):
+    try:
+        restaurant = await ctx.adapter.get_restaurant_details(restaurant_id)
+        slots = await ctx.adapter.get_available_slots(restaurant_id, date, guests)
+    except Exception as exc:
         return JSONResponse(
-            {"error": "Live Dineout slots are scheduled for Phase 6."},
-            status_code=400,
+            {"error": f"Failed to load slots from {ctx.adapter.name}: {type(exc).__name__}"},
+            status_code=502,
         )
-    restaurant = await ctx.adapter.get_restaurant_details(restaurant_id)
-    slots = await ctx.adapter.get_available_slots(restaurant_id, date, guests)
     return JSONResponse({"restaurant": restaurant, "slots": slots})
 
 
@@ -95,11 +96,6 @@ async def api_book(request: Request, intent: BookIntentRequest) -> JSONResponse:
     ctx = current_user_and_adapter(request)
     if not ctx.is_authenticated or ctx.adapter is None:
         return JSONResponse({"error": "Please log in with Swiggy first."}, status_code=401)
-    if not isinstance(ctx.adapter, StubAdapter):
-        return JSONResponse(
-            {"error": "Live Dineout booking writes are not enabled until Phase 6."},
-            status_code=400,
-        )
     is_paid = bool(
         intent.deal_id.strip()
         or (intent.amount_inr is not None and intent.amount_inr > 0)

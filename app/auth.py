@@ -265,7 +265,7 @@ def refresh_access_token(settings: Settings, session: UserSession) -> UserSessio
     client_id = get_or_register_client_id(settings)
     resp = httpx.post(
         f"{settings.swiggy_auth_base}/token",
-        data={
+        json={
             "grant_type": "refresh_token",
             "refresh_token": session.refresh_token,
             "client_id": client_id,
