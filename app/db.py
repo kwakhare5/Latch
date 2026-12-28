@@ -2,12 +2,24 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+
+_SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schema.sql"
+
+
+def ensure_schema(database_url: str) -> None:
+    """Apply idempotent schema.sql statements on startup."""
+    sql = _SCHEMA_PATH.read_text(encoding="utf-8")
+    with psycopg.connect(database_url) as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql)
+        conn.commit()
 
 
 @dataclass(frozen=True)

@@ -8,13 +8,14 @@ from fastapi.responses import JSONResponse
 
 from app.api import auth, booking, ledger, proof
 from app.api.deps import DEMO_USER_ID, ensure_state, settings
-from app.db import recover_pending_actions
+from app.db import ensure_schema, recover_pending_actions
 from app.settler import run_settler_loop
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     ensure_state(app)
+    ensure_schema(settings.database_url)
     recover_pending_actions(settings.database_url)
     settler_task: asyncio.Task[None] | None = None
     if settings.adapter_mode == "stub":
