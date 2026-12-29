@@ -1,40 +1,66 @@
-# Latch
+<p align="center">
+  <img src="web/app/icon.svg" alt="Latch logo" width="80" height="80">
+</p>
 
-Safe bookings and permanent history for Swiggy Dineout MCP.
+<h1 align="center">Latch</h1>
 
-Swiggy Dineout MCP has no duplicate check and no booking list. If a request times out or a user double-taps, you risk double-booking or losing the order ID. **Latch** puts a write-ahead guard and permanent booking history in front of it.
+<p align="center"><b>Safe bookings and permanent history for Swiggy Dineout MCP.</b></p>
 
-## How it works
+<p align="center">
+  <a href="https://latchh.vercel.app"><img src="https://img.shields.io/badge/Demo-latchh.vercel.app-000000?style=flat-square" alt="Demo"></a>
+  <a href="https://latch-backend-0xwe.onrender.com/health"><img src="https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render&logoColor=black" alt="API"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js%2016-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React%2019-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Python%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/FastMCP-141413?style=flat-square" alt="FastMCP">
+  <img src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel">
+  <img src="https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=black" alt="Render">
+</p>
+
+## What it does
+
+- **Lock before calling:** Saves every booking attempt before sending the request.
+- **Block double-taps:** One table intent allows at most one booking call, even on concurrent clicks.
+- **Never retry blindly:** Timeouts and restarts recover as **Checking** and verify via read-only status checks.
+- **Permanent Bookings history:** Saved in the database so loading `/ledger` makes zero Swiggy calls.
+- **Free + paid UPI ready:** Holds paid deals at **Awaiting payment** and confirms only after UPI reports success.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[User / Web UI] --> G[Latch Guard<br/>FastAPI]
-    G --> DB[(Database<br/>actions & sessions)]
-    G --> S[Demo Adapter<br/>stub mode]
-    G --> SW[Swiggy Dineout MCP<br/>OAuth 2.1 + PKCE]
+    U[User] --> FE[Next.js<br/>Vercel]
+    FE --> API[FastAPI Guard<br/>Render]
+    API --> DB[(PostgreSQL<br/>actions & sessions)]
+    API --> DEMO[Demo Adapter<br/>stub mode]
+    API --> SW[Swiggy Dineout MCP<br/>OAuth 2.1 + PKCE]
 ```
 
-1. **Lock before calling** — saves every booking attempt before calling out.
-2. **One call per intent** — blocks double-taps and duplicate retries automatically.
-3. **Never retry blindly** — timeouts and restarts recover as *Checking* and verify via read-only status checks.
+## Rules
 
-## Features
+See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write gate (`app/guard.py`), write-ahead locking before any external call, no silent fallback in live mode, and no fake cancels (Swiggy Dineout Help: `080-67466729`).
 
-- **Inline live demo (`/#demo`):** Run *Double-tap*, *Timeout*, and *Crash recovery* safely in demo mode.
-- **Bookings (`/ledger`):** Permanent history of every attempt (zero Swiggy calls on load) with read-only **Check status**.
-- **Book a table (`/book`):** Manual free table booking (paid UPI slots locked until live testing).
-- **Proof suite (`T1–T9`):** Enforces single-gate writes, raw tool isolation, crash recovery, and paid UPI state order.
+## Status
 
-## Stack
+| Area | State |
+|---|---|
+| Phase 1 — Foundation, schema, and OAuth 2.1 + PKCE | Done |
+| Phase 2 — Adapter contract, stub mode, ledger DB, guard (`T1–T4, T8, T9`) | Done |
+| Phase 3 — Settler loop, Next.js UI (`/`, `/book`, `/ledger`), inline demo | Done |
+| Phase 4 — Paid UPI chain (`T5–T7`, extended `T9`) | Done |
+| Phase 5 — Built-in Gemini chat | Deferred to v2 |
+| Phase 6 — Live Swiggy swap (`28/28` tests green; blocked on upstream `403 AmazonS3`) | In progress |
 
-- **Backend:** Python 3.12, FastAPI, FastMCP, `psycopg` v3, `cryptography`
-- **Database:** Postgres 16 (local container on `5433`, Neon in production)
-- **Frontend:** Next.js App Router, Tailwind CSS, Literata & Inter (`web/`)
-- **Hosting:** Vercel (`web/`) + Render (`latch-backend`)
+## Run it
 
-## Quick start
-
-```bash
+```powershell
 # Backend
 pip install -r requirements.txt
 docker start latch-postgres
@@ -46,39 +72,22 @@ npm install
 npm run dev
 ```
 
-`ensure_schema()` applies `schema.sql` automatically on startup. Copy `.env.example` to `.env` before running:
+`ensure_schema()` applies `schema.sql` automatically on startup.
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Postgres connection string |
-| `TOKEN_ENCRYPTION_KEY` | Fernet key for encrypted Swiggy OAuth tokens |
-| `SWIGGY_REDIRECT_URI` | OAuth callback URL |
-| `ADAPTER_MODE` | `stub` (default) or `dineout` (no silent fallback) |
-| `ALLOWED_ORIGINS` | Comma-separated CORS origins |
+Required env vars (names only; see [.env.example](.env.example)):
+`DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`), `ALLOWED_ORIGINS`.
 
 ## Tests
 
-```bash
+```powershell
 python -m pytest -v
+
+cd web
+npm run build
 ```
 
-Runs **28 tests** covering double-taps, timeouts, stale retries, paid UPI ordering, crash recovery, Settler backoff, OAuth JSON refresh, Dineout normalization, and the **T9** single-gate grep check.
-
-## Project status
-
-- **Demo mode:** Live on Vercel + Render (`ADAPTER_MODE=stub`).
-- **Live Swiggy access:** OAuth works; authenticated `POST /dineout` (`tools/list`) still returns `403` (`server: AmazonS3`) pending Swiggy Builders Club access approval.
+Covers **28 tests** (`T1–T9`, Settler backoff, OAuth JSON refresh, and Dineout normalization).
 
 ## Docs
 
-- [PRD.md](PRD.md) — product overview and flows
-- [ARCHITECTURE.md](ARCHITECTURE.md) — subsystems and data model
-- [DESIGN.md](DESIGN.md) — Light Muesli UI tokens
-- [GLOSSARY.md](GLOSSARY.md) — shared terminology
-- [TASKS.md](TASKS.md) — phased checklist
-- [JOURNAL.md](JOURNAL.md) — engineering log
-- [docs/adr/](docs/adr/) — architecture decision records
-
-## Support
-
-Latch does not fake cancellations (not supported by Swiggy MCP). Cancel bookings in the Swiggy app or call `080-67466729`.
+[PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DESIGN.md](DESIGN.md) · [GLOSSARY.md](GLOSSARY.md) · [TASKS.md](TASKS.md) · `docs/adr/`
