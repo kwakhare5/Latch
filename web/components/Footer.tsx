@@ -8,9 +8,6 @@ export function Footer() {
         <Link href="/" className="transition-colors hover:text-ink-strong">
           Home
         </Link>
-        <Link href="/demo" className="transition-colors hover:text-ink-strong">
-          Demo
-        </Link>
         <Link
           href="/ledger"
           className="transition-colors hover:text-ink-strong"

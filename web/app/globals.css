@@ -103,8 +103,8 @@ body {
 /* Typography helpers */
 .text-display {
   font-family: var(--font-serif);
-  font-size: 2.5rem;
-  line-height: 1.06;
+  font-size: 2.125rem;
+  line-height: 1.1;
   font-weight: 500;
   letter-spacing: -0.025em;
   color: var(--color-ink-strong);
@@ -112,13 +112,13 @@ body {
 
 @media (min-width: 640px) {
   .text-display {
-    font-size: 3.75rem;
+    font-size: 2.75rem;
   }
 }
 
 @media (min-width: 1024px) {
   .text-display {
-    font-size: 4.75rem;
+    font-size: 3.25rem;
   }
 }
 

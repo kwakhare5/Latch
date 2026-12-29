@@ -75,7 +75,7 @@ export default function LedgerPage() {
               Swiggy calls.
             </p>
           </div>
-          <Link href="/demo" className="btn-secondary">
+          <Link href="/#demo" className="btn-secondary">
             Try live demo
           </Link>
         </div>
@@ -106,7 +106,7 @@ export default function LedgerPage() {
               attempts here.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/demo" className="btn-primary">
+              <Link href="/#demo" className="btn-primary">
                 Try live demo
               </Link>
               <Link href="/book" className="btn-secondary">

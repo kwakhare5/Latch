@@ -1,220 +1,228 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { LatchLogoMark } from "./Icons";
+import { api, type FaultDemoResponse } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
+import { StatusBadge } from "./StatusBadge";
 
-type ScenarioId = "free" | "upi" | "timeout";
+type DemoId = "double-tap" | "timeout" | "crash";
 
-const SCENARIOS: {
-  id: ScenarioId;
+const DEMOS: {
+  id: DemoId;
   label: string;
-  caption: string;
+  title: string;
+  body: string;
+  button: string;
+  steps: string[];
 }[] = [
   {
-    id: "free",
-    label: "Free table",
-    caption:
-      "A free table on your laptop. Tap once, lock the slot, and a second tap never books twice.",
-  },
-  {
-    id: "upi",
-    label: "UPI prebook",
-    caption:
-      "A paid deal on your phone. Your seat stays held while you pay, and confirms only once payment clears.",
+    id: "double-tap",
+    label: "Double-tap",
+    title: "Double-tap",
+    body: "Sends two booking calls at the same time for the same table. Latch lets only one through.",
+    button: "Fire double-tap",
+    steps: [
+      "1. Saved pending",
+      "2. Called tool (1×)",
+      "3. Second tap blocked",
+    ],
   },
   {
     id: "timeout",
-    label: "On timeout",
-    caption:
-      "Connection dropped mid-booking. Latch checks the real status instead of retrying blindly.",
+    label: "Timeout",
+    title: "Timeout",
+    body: "Drops the response mid-booking. Marks it as checking instead of retrying blindly.",
+    button: "Fire timeout",
+    steps: [
+      "1. Saved pending",
+      "2. Response dropped",
+      "3. Marked checking (no retry)",
+    ],
+  },
+  {
+    id: "crash",
+    label: "Crash recovery",
+    title: "Crash recovery",
+    body: "Saves the row before calling out, then simulates a restart. Recovers as checking and never re-books.",
+    button: "Fire crash",
+    steps: [
+      "1. Saved pending",
+      "2. Process restarted",
+      "3. Recovered as checking",
+    ],
   },
 ];
 
 export function HeroShowcase() {
-  const [active, setActive] = useState<ScenarioId>("free");
-  const current = SCENARIOS.find((s) => s.id === active) ?? SCENARIOS[0];
+  const [active, setActive] = useState<DemoId>("double-tap");
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resultById, setResultById] = useState<
+    Partial<Record<DemoId, FaultDemoResponse>>
+  >({});
+
+  const current = DEMOS.find((d) => d.id === active) ?? DEMOS[0];
+  const result = resultById[active] ?? null;
+
+  async function runActive() {
+    setRunning(true);
+    setError(null);
+    try {
+      let res: FaultDemoResponse;
+      if (active === "double-tap") {
+        res = await api.demoDoubleTap();
+      } else if (active === "timeout") {
+        res = await api.demoTimeout();
+      } else {
+        res = await api.demoCrash();
+      }
+      setResultById((prev) => ({ ...prev, [active]: res }));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not reach the backend. Try again in a moment."
+      );
+    } finally {
+      setRunning(false);
+    }
+  }
 
   return (
-    <div className="mt-12 w-full">
-      {/* Segmented Pill Tablist */}
+    <div id="demo" className="mt-10 w-full">
+      {/* Scenario Tabs */}
       <div className="flex justify-center">
         <div
           role="tablist"
-          aria-label="Booking scenarios"
+          aria-label="Live demo scenarios"
           className="inline-flex items-center gap-1 rounded-full bg-surface-muted p-1"
         >
-          {SCENARIOS.map((s) => {
-            const selected = s.id === active;
+          {DEMOS.map((d) => {
+            const selected = d.id === active;
             return (
               <button
-                key={s.id}
+                key={d.id}
                 role="tab"
                 type="button"
                 aria-selected={selected}
-                onClick={() => setActive(s.id)}
+                onClick={() => {
+                  setActive(d.id);
+                  setError(null);
+                }}
                 className={`rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                   selected
                     ? "bg-ink-strong text-white"
                     : "text-ink-muted hover:text-ink-strong"
                 }`}
               >
-                {s.label}
+                {d.label}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Large Light Showcase Card with Orange Radial Polka-Dot Grid */}
-      <div className="relative mx-auto mt-6 overflow-hidden rounded-[28px] border border-border-base bg-surface-muted px-5 pt-8 pb-7 sm:px-10 sm:pt-12 sm:pb-9">
-        <div
-          aria-hidden="true"
-          className="dot-grid-backdrop pointer-events-none absolute inset-0"
-        />
-
-        <div className="relative z-10 mx-auto max-w-[760px]">
-          {active === "free" && (
-            <div className="overflow-hidden rounded-[18px] border border-border-base bg-white shadow-[0_18px_50px_rgba(20,20,19,0.08)]">
-              <div className="flex items-center justify-between border-b border-border-base bg-[#faf9f7] px-4 py-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#e2e0dc]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#e2e0dc]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#e2e0dc]" />
-                </div>
-                <div className="rounded-md bg-surface-muted px-10 py-1 font-mono text-[11px] text-ink-muted">
-                  latchh.vercel.app
-                </div>
-                <div className="w-10" />
-              </div>
-
-              <div className="p-6 sm:p-10">
-                <div className="mb-7 flex items-center justify-center">
-                  <LatchLogoMark className="h-6 w-6" />
-                </div>
-
-                <div className="space-y-6 text-left">
-                  <div className="border-l-[3px] border-brand pl-5">
-                    <p className="text-[16px] leading-relaxed text-ink-strong sm:text-[18px]">
-                      Truffles Indiranagar &middot; Friday, 8:00 PM &middot; 4
-                      guests. Your slot is locked and confirmed once with
-                      Swiggy Dineout.
-                    </p>
-                  </div>
-
-                  <div className="border-l-[3px] border-ink-strong pl-5">
-                    <p className="text-[15px] leading-relaxed text-ink-strong">
-                      Second tap ignored. Only one table was booked.
-                    </p>
-                  </div>
-
-                  <p className="pl-6 text-[14px] text-ink-muted">
-                    Receipt saved automatically so you never have to check
-                    twice.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {active === "upi" && (
-            <div className="mx-auto max-w-[340px] overflow-hidden rounded-[36px] border border-border-base bg-white p-5 text-left shadow-[0_18px_50px_rgba(20,20,19,0.08)]">
-              <div className="flex items-center justify-between text-[12px] text-ink-muted">
-                <span className="font-medium text-ink-strong">8:14</span>
-                <div className="h-4 w-20 rounded-full bg-surface-muted" />
-                <span>5G</span>
-              </div>
-
-              <div className="mt-7 space-y-5">
-                <div className="border-l-[3px] border-brand pl-4">
-                  <p className="text-[15px] leading-relaxed text-ink-strong">
-                    Araku Coffee &middot; Saturday, 9:00 PM. ₹200 UPI prebook
-                    deal held safely while you complete payment.
-                  </p>
-                </div>
-
-                <div className="border-l-[3px] border-ink-strong pl-4">
-                  <p className="text-[14px] text-ink-muted">
-                    Confirm only runs after UPI reports success.
-                  </p>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between rounded-full border border-border-base bg-[#faf9f7] px-4 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[11px] font-semibold text-white">
-                      ₹
-                    </span>
-                    <div className="flex items-end gap-[3px]">
-                      {[8, 14, 10, 16, 9, 13, 7, 11].map((h, i) => (
-                        <span
-                          key={i}
-                          style={{ height: `${h}px` }}
-                          className={`w-[3px] rounded-full ${
-                            i < 4 ? "bg-brand" : "bg-[#d6d3d1]"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-ink-muted">
-                    Waiting
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {active === "timeout" && (
-            <div className="grid grid-cols-1 items-center gap-5 text-left sm:grid-cols-[260px_1fr]">
-              <div className="rounded-[28px] border border-border-base bg-white p-5 shadow-[0_18px_50px_rgba(20,20,19,0.08)]">
-                <div className="text-center">
-                  <div className="text-[11px] text-ink-muted">
-                    Friday 28 December
-                  </div>
-                  <div className="mt-0.5 font-serif text-[36px] font-medium leading-none text-ink-strong">
-                    21:41
-                  </div>
-                </div>
-                <div className="mt-6 rounded-2xl border border-border-base bg-[#faf9f7] p-3.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <LatchLogoMark className="h-4 w-4" />
-                      <span className="text-[12px] font-medium text-ink-strong">
-                        Checking status
-                      </span>
-                    </div>
-                    <span className="h-2 w-2 rounded-full bg-brand" />
-                  </div>
-                  <p className="mt-2 text-[12px] text-ink-muted">
-                    Connection dropped. No retry sent.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-[18px] border border-border-base bg-white p-6 shadow-[0_18px_50px_rgba(20,20,19,0.08)] sm:p-8">
-                <div className="text-[12px] font-medium text-ink-muted">
-                  Toit Brewpub &middot; 9:00 PM
-                </div>
-                <div className="mt-5 space-y-5">
-                  <div className="border-l-[3px] border-brand pl-4">
-                    <p className="text-[15px] text-ink-strong">
-                      Status check returned Confirmed.
-                    </p>
-                  </div>
-                  <div className="border-l-[3px] border-ink-strong pl-4">
-                    <p className="text-[14px] text-ink-muted">
-                      1 booking total. Zero blind retries.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+      {/* Live Interactive Card */}
+      <div className="mx-auto mt-5 max-w-[760px] rounded-[24px] border border-border-base bg-surface-card p-6 text-left shadow-[0_14px_40px_rgba(20,20,19,0.05)] sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-[460px]">
+            <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-ink-strong">
+              {current.title}
+            </h2>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
+              {current.body}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={running}
+            onClick={runActive}
+            className="btn-primary shrink-0 disabled:opacity-50"
+          >
+            {running ? "Running..." : current.button}
+          </button>
         </div>
 
-        <p className="relative z-10 mx-auto mt-7 max-w-[520px] text-center text-[14px] text-ink-muted">
-          {current.caption}
-        </p>
+        {/* 3-Step Flow */}
+        <div className="mt-6 flex flex-wrap items-center gap-2 text-[13px] font-medium text-ink-strong">
+          {current.steps.map((step, i) => (
+            <div key={step} className="flex items-center gap-2">
+              <span className="rounded-full border border-border-base bg-[#faf9f7] px-3 py-1">
+                {step}
+              </span>
+              {i < current.steps.length - 1 && (
+                <span className="text-ink-subtle">→</span>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {error && (
+          <div className="mt-5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[13px] text-status-error">
+            {error}
+          </div>
+        )}
+
+        {result && (
+          <div className="mt-6 border-t border-border-subtle pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[14px] font-medium text-ink-strong">
+                {result.result}
+              </p>
+              <StatusBadge
+                status={result.action?.status ?? result.level}
+                needsHuman={result.action?.needs_human}
+                paymentState={result.action?.payment_state}
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-border-subtle bg-[#faf9f7] px-3.5 py-3">
+                <div className="text-[11px] text-ink-subtle">
+                  Booking calls
+                </div>
+                <div className="mt-0.5 text-[20px] font-semibold tabular-nums text-ink-strong">
+                  {result.calls_made ?? "—"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border-subtle bg-[#faf9f7] px-3.5 py-3">
+                <div className="text-[11px] text-ink-subtle">
+                  Duplicates blocked
+                </div>
+                <div className="mt-0.5 text-[20px] font-semibold tabular-nums text-ink-strong">
+                  {result.deduped_count ?? 0}
+                </div>
+              </div>
+              <div className="rounded-xl border border-border-subtle bg-[#faf9f7] px-3.5 py-3">
+                <div className="text-[11px] text-ink-subtle">Order ID</div>
+                <div className="mt-1 truncate font-mono text-[12px] font-medium text-ink-strong">
+                  {result.action?.vendor_order_id ?? "None yet"}
+                </div>
+              </div>
+            </div>
+
+            {result.action && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono">
+                  <span>key: {result.action.idempotency_key}</span>
+                  <span>{formatTimestamp(result.action.created_at)}</span>
+                </div>
+                <Link
+                  href="/ledger"
+                  className="font-medium text-ink-strong underline-offset-4 hover:underline"
+                >
+                  View in Bookings →
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      <p className="mt-4 text-center text-[12px] text-ink-subtle">
+        Runs against the local stub and Postgres. No real money or Swiggy login.
+      </p>
     </div>
   );
 }
