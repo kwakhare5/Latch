@@ -37,7 +37,7 @@ User (Manual Web UI)
 | Swiggy Bridge | `app/adapters/stub.py` | In-process fault-injecting test adapter (double-tap, timeout, cancel, crash) | `BookingAdapter` |
 
 ## Data and storage
-- **Primary store:** Postgres 16 (Docker Compose locally; Neon via `DATABASE_URL` later).
+- **Primary store:** Postgres 16 (local `latch-postgres` container on port `5433`; Neon via `DATABASE_URL` in prod).
 - **Schema / source of truth:** `schema.sql` (plain SQL via `psycopg` v3; no ORM/Alembic).
 - **Tables:**
   - `actions`: permanent booking attempt history (`status`, `idempotency_key`, `request_fingerprint`, `vendor_order_id`, `cart_key`, `amount_inr`, `payment_state`, `check_count`, `needs_human`, `last_response`, `failure_reason`, timestamps).

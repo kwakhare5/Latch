@@ -30,7 +30,7 @@ Single source of truth for `web/app/globals.css` tokens, typography, spacing, ra
 
 ## 2. Typography
 - **Sans:** `Inter` (`400–700`, optical `lnum` + `ss01`)
-- **Serif:** `Newsreader` (`400–500`, editorial quotes)
+- **Serif:** `Literata` (`400–700`, wordmark & editorial headings)
 - **Scale classes (`globals.css`):**
   - `.text-display` — `40px` → `64px` (`sm`), `-0.033em`
   - `.text-heading` — `28px` → `44px` (`sm`), `-0.03em`

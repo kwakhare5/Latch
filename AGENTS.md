@@ -11,7 +11,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
-- Database: `docker compose up -d` then apply `schema.sql`
+- Database: `docker start latch-postgres` (local Postgres 16 container on port `5433`; Neon in prod) then apply `schema.sql`
 - Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`)
 
 ## Specialist skills

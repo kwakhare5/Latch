@@ -37,7 +37,7 @@ Latch is designed to be **tool-agnostic**: the guard and ledger work for any uns
 
 - **Both** manual buttons and the AI chat box call the **exact same Latch Python guard functions**. Zero duplicated booking logic.
 - Swiggy's MCP servers are **not** replaced or modified. Latch is a safe client layer in front of them.
-- No Redis, no Celery, no React, no microservices. One Python process, one Postgres database.
+- No Redis, no Celery, no microservices. One Python backend, one Next.js frontend, one Postgres database.
 
 ---
 
@@ -57,7 +57,7 @@ Checked directly against `mcp.swiggy.com`:
 
 ## 4. The 3 views (one simple website)
 
-Server-rendered HTML + plain CSS served directly from FastAPI.
+Next.js App Router UI in `web/` talking to the FastAPI JSON API.
 
 ### View 1 — Book (Manual)
 - **Manual mode:** pick city/area, party size, date/time → search restaurants (`search_restaurants_dineout`) → inspect details/slots (`get_restaurant_details`, `get_available_slots`) → click **Book Table** (free or paid UPI).
@@ -69,16 +69,16 @@ Server-rendered HTML + plain CSS served directly from FastAPI.
 - **Check Status** button on any `unknown` row (calls `get_booking_status(orderId)` only—never `book_table`).
 - Opening this page makes **zero** Swiggy calls.
 
-### View 3 — Proof & Demo
-- Live metrics computed directly from SQL queries on `actions`, with a toggle between `Stub Demo` (`adapter = 'stub'`) and `Real Dineout` (`adapter = 'dineout'`):
+### View 3 — Inline Proof & Demo (`/#demo`)
+- Live 3-tab demo inline on the home page, aimed at the local stub adapter (no real money spent):
+  1. **Run double-tap** (2 concurrent calls, same intent → 1 booking)
+  2. **Run timeout** (dropped response → checking, 0 blind retries, status check settles it)
+  3. **Run crash** (row saved before call → recovers as checking, never re-books)
+- Live metrics API (`/api/proof`) computed directly from SQL queries on `actions`:
   - Booking calls per confirmed booking (target: **1.0**)
   - Duplicate taps / retries blocked
   - `unknown` rate and median settle time
   - Failures by tool and error code
-- **3 demo buttons** aimed at the local stub MCP server (no real money spent):
-  1. Fire **Double-Tap** (2 concurrent calls, same intent → 1 booking)
-  2. Fire **Timeout** (dropped response → `unknown`, 0 blind retries, status check settles it)
-  3. Fire **Crash Recovery** (row saved before call → reads back as `unknown`, never re-books)
 
 ---
 
@@ -189,7 +189,7 @@ Once v1 (Latch core + Dineout) is shipped and proven, add **Swiggy Scenes** (`mc
 - **Built-in Gemini chat:** Deferred to v2 (manual booking only in v1).
 - **Cancel / reschedule / refunds:** Not exposed by Swiggy MCP.
 - **Shared friend links, bill splitting, group chat, waitlists, reviews.**
-- **Microservices, Redis, Celery, Kubernetes, React.**
+- **Microservices, Redis, Celery, Kubernetes.**
 
 ---
 
