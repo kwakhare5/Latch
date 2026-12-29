@@ -99,7 +99,7 @@ async def tick_once(
                     candidate.id,
                     status="unknown",
                     needs_human=True,
-                    failure_reason=f"Settler failed {err_count} times: {type(exc).__name__}",
+                    failure_reason="Could not reach Swiggy to verify status. Check the Swiggy app.",
                 )
                 state.clear(candidate.id)
                 updated_rows.append(flagged)

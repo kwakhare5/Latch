@@ -55,9 +55,9 @@ async def api_restaurants(
         )
     try:
         restaurants = await ctx.adapter.search_restaurants(q, 12.9716, 77.6412)
-    except Exception as exc:
+    except Exception:
         return JSONResponse(
-            {"error": f"Failed to load restaurants from {ctx.adapter.name}: {type(exc).__name__}"},
+            {"error": "Could not load restaurants right now."},
             status_code=502,
         )
     return JSONResponse(
@@ -83,9 +83,9 @@ async def api_restaurant_slots(
     try:
         restaurant = await ctx.adapter.get_restaurant_details(restaurant_id)
         slots = await ctx.adapter.get_available_slots(restaurant_id, date, guests)
-    except Exception as exc:
+    except Exception:
         return JSONResponse(
-            {"error": f"Failed to load slots from {ctx.adapter.name}: {type(exc).__name__}"},
+            {"error": "Could not load time slots right now."},
             status_code=502,
         )
     return JSONResponse({"restaurant": restaurant, "slots": slots})
@@ -95,7 +95,7 @@ async def api_restaurant_slots(
 async def api_book(request: Request, intent: BookIntentRequest) -> JSONResponse:
     ctx = current_user_and_adapter(request)
     if not ctx.is_authenticated or ctx.adapter is None:
-        return JSONResponse({"error": "Please log in with Swiggy first."}, status_code=401)
+        return JSONResponse({"error": "Please sign in with Swiggy first."}, status_code=401)
     is_paid = bool(
         intent.deal_id.strip()
         or (intent.amount_inr is not None and intent.amount_inr > 0)

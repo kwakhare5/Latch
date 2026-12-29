@@ -133,13 +133,13 @@ def _classify_exception(exc: BaseException, *, is_write: bool) -> AdapterResult:
     if status_code == 429 or rpc_code == -32000 or "429" in text or "-32000" in text or "rate limit" in text:
         return RateLimited(
             retry_after_s=_extract_retry_after(exc),
-            reason="Swiggy rate limit reached. Please wait before retrying.",
+            reason="Swiggy is busy. Please wait before checking again.",
             raw={"error_type": type(exc).__name__, "status_code": 429},
         )
 
     if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
         return Unknown(
-            reason="Swiggy request timed out. Do not book again until status is checked.",
+            reason="Swiggy timed out. Do not book again until status is checked.",
             order_id=None,
             raw={"error_type": type(exc).__name__},
             error_code="TIMEOUT",
@@ -160,14 +160,14 @@ def _classify_exception(exc: BaseException, *, is_write: bool) -> AdapterResult:
 
     if status_code is not None and 500 <= int(status_code) < 600:
         return Unknown(
-            reason=f"Swiggy returned server error ({status_code}).",
+            reason=f"Swiggy returned an error ({status_code}).",
             order_id=None,
             raw={"error_type": type(exc).__name__, "status_code": int(status_code)},
             error_code=f"HTTP_{status_code}",
         )
 
     return Unknown(
-        reason=f"Swiggy call outcome unclear ({type(exc).__name__}).",
+        reason="Swiggy response was unclear. Check status before trying again.",
         order_id=None,
         raw={"error_type": type(exc).__name__},
         error_code="ADAPTER_ERROR",
@@ -312,7 +312,7 @@ class DineoutAdapter:
         cart_key = _extract_cart_key(payload)
         if not cart_key:
             return Unknown(
-                reason="Swiggy cart creation returned no cartKey.",
+                reason="Swiggy could not start the cart.",
                 order_id=None,
                 raw=payload,
                 error_code="MISSING_CART_KEY",
@@ -380,7 +380,7 @@ class DineoutAdapter:
         if request.payment_method.upper() == "UPI" or paas_id:
             if not order_id:
                 return Unknown(
-                    reason="Swiggy UPI booking returned no orderId.",
+                    reason="Swiggy returned no order ID for this UPI booking.",
                     order_id=None,
                     raw=payload,
                     error_code="MISSING_ORDER_ID",
@@ -402,7 +402,7 @@ class DineoutAdapter:
         if order_id and status in ("", "confirmed", "success", "booked"):
             return Confirmed(order_id=order_id, raw=payload)
         return Unknown(
-            reason="Swiggy booking response was unclear. Check status before retrying.",
+            reason="Swiggy response was unclear. Check status before trying again.",
             order_id=order_id,
             raw=payload,
             error_code="AMBIGUOUS_RESPONSE",

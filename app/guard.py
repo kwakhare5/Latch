@@ -104,7 +104,7 @@ async def book_free(
             action.id,
             status="unknown",
             needs_human=True,
-            failure_reason=f"Unexpected adapter error: {type(exc).__name__}",
+            failure_reason="Booking response was unclear. Check status before trying again.",
             last_response={"error_type": type(exc).__name__},
         )
         return GuardOutcome(action=updated, deduplicated=False)
@@ -155,7 +155,7 @@ async def book_free(
             action.id,
             status="unknown",
             needs_human=True,
-            failure_reason=f"Unrecognized adapter outcome: {type(result).__name__}",
+            failure_reason="Booking response was unclear. Check status before trying again.",
             last_response={"outcome_type": type(result).__name__},
         )
 
@@ -277,7 +277,7 @@ async def book_paid(
             status="unknown",
             payment_state="created",
             needs_human=True,
-            failure_reason=f"Unexpected cart error: {type(exc).__name__}",
+            failure_reason="Could not start cart right now.",
             last_response={"error_type": type(exc).__name__},
         )
         return GuardOutcome(action=updated, deduplicated=False)
@@ -306,7 +306,7 @@ async def book_paid(
             cart_key=cart_key,
             payment_state="created",
             needs_human=True,
-            failure_reason=f"Unexpected payment options error: {type(exc).__name__}",
+            failure_reason="Could not load payment options right now.",
             last_response={"error_type": type(exc).__name__},
         )
         return GuardOutcome(action=updated, deduplicated=False)
@@ -354,7 +354,7 @@ async def book_paid(
             cart_key=cart_key,
             payment_state="created",
             needs_human=True,
-            failure_reason=f"Unexpected adapter error: {type(exc).__name__}",
+            failure_reason="Booking response was unclear. Check status before trying again.",
             last_response={"error_type": type(exc).__name__},
         )
         return GuardOutcome(action=updated, deduplicated=False)
@@ -415,7 +415,7 @@ async def book_paid(
             cart_key=cart_key,
             payment_state="created",
             needs_human=True,
-            failure_reason=f"Unrecognized adapter outcome: {type(book_result).__name__}",
+            failure_reason="Booking response was unclear. Check status before trying again.",
             last_response={"outcome_type": type(book_result).__name__},
         )
 
@@ -439,7 +439,7 @@ async def _reconcile_paid_action(
             action.id,
             status="unknown",
             needs_human=True,
-            failure_reason="Missing paasId for UPI payment check",
+            failure_reason="Missing payment reference for UPI check.",
             last_response=existing_raw,
         )
 
@@ -463,7 +463,7 @@ async def _reconcile_paid_action(
                     payment_state="paid",
                     check_count=next_check_count,
                     needs_human=True,
-                    failure_reason=f"Order confirm failed after payment: {type(exc).__name__}",
+                    failure_reason="Payment went through, but final confirmation was unclear. Check the Swiggy app.",
                     last_response=_merge_paas_meta(existing_raw, {"error_type": type(exc).__name__}),
                 )
             if not isinstance(confirm_result, Confirmed):
@@ -590,7 +590,7 @@ async def check_action_status(
                 action.id,
                 status="unknown",
                 needs_human=True,
-                failure_reason=action.failure_reason or "Missing vendor order ID",
+                failure_reason=action.failure_reason or "Missing order ID.",
             )
         return action
 

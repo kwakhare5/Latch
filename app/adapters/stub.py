@@ -292,7 +292,7 @@ class StubAdapter:
             )
         if fault == "timeout_no_order":
             return Unknown(
-                reason="Request timed out before an order ID was returned",
+                reason="Response dropped before an order ID was returned.",
                 order_id=None,
                 error_code="TIMEOUT_NO_ORDER",
                 raw={"stub_fault": fault},
@@ -345,7 +345,7 @@ class StubAdapter:
 
         if fault == "timeout_with_order":
             return Unknown(
-                reason="Request timed out after provider created the order",
+                reason="Response dropped after the order was created.",
                 order_id=order_id,
                 error_code="TIMEOUT_WITH_ORDER",
                 raw={"orderId": order_id, "stub_fault": fault},
@@ -473,7 +473,7 @@ class StubAdapter:
             return Confirmed(order_id=order_id, raw={"orderId": order_id, "status": status})
         if status == "cancelled":
             return Failed(
-                reason="Booking was cancelled upstream",
+                reason="Booking was cancelled by the restaurant.",
                 error_code="CANCELLED",
                 raw={"orderId": order_id, "status": status},
             )

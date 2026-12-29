@@ -167,7 +167,7 @@ def complete_login(settings: Settings, code: str, state: str) -> UserSession:
     _prune_pending_logins()
     pending = _pending_logins.pop(state, None)
     if pending is None:
-        raise AuthError("Login session expired or state mismatch. Try logging in again.")
+        raise AuthError("Sign-in expired. Please try again.")
 
     resp = httpx.post(
         f"{settings.swiggy_auth_base}/token",
@@ -261,7 +261,7 @@ def delete_session(settings: Settings, session_id: str | None) -> None:
 
 def refresh_access_token(settings: Settings, session: UserSession) -> UserSession:
     if not session.refresh_token:
-        raise AuthError("No refresh token available. Please log in again.")
+        raise AuthError("Session ended. Please sign in again.")
     client_id = get_or_register_client_id(settings)
     resp = httpx.post(
         f"{settings.swiggy_auth_base}/token",
@@ -273,7 +273,7 @@ def refresh_access_token(settings: Settings, session: UserSession) -> UserSessio
         timeout=15.0,
     )
     if resp.status_code != 200:
-        raise AuthError(f"Token refresh failed ({resp.status_code}). Please log in again.")
+        raise AuthError(f"Could not renew your Swiggy session ({resp.status_code}). Please sign in again.")
     data = resp.json()
     new_access = data.get("access_token")
     if not new_access:

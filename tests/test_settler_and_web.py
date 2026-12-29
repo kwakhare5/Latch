@@ -269,21 +269,22 @@ def test_three_views_booking_manual_check_and_demos():
                 double_tap = rd.json()
                 assert double_tap["calls_made"] == 1
                 assert double_tap["deduped_count"] == 1
-                assert "1 booking call made" in double_tap["result"]
+                assert "1 booking made, 1 duplicate blocked" in double_tap["result"]
 
                 rt = client.post("/api/proof/demo/timeout")
                 assert rt.status_code == 200
                 timeout_data = rt.json()
                 assert timeout_data["action"]["status"] == "unknown"
                 assert timeout_data["action"]["vendor_order_id"] is not None
-                assert "Saved as unknown with orderId" in timeout_data["result"]
+                assert "Marked as checking with no retry" in timeout_data["result"]
+                assert timeout_data["action"]["vendor_order_id"] in timeout_data["result"]
 
                 rc = client.post("/api/proof/demo/crash")
                 assert rc.status_code == 200
                 crash_data = rc.json()
                 assert crash_data["action"]["status"] == "unknown"
                 assert crash_data["action"]["needs_human"] is True
-                assert "needs_human=True (0 booking calls)" in crash_data["result"]
+                assert "interrupted booking(s) as checking (0 extra calls made)" in crash_data["result"]
 
             # Manual Check Status on a newly created unknown row with orderId settles it.
             with psycopg.connect(DATABASE_URL) as conn:

@@ -28,15 +28,15 @@ def api_ledger() -> JSONResponse:
 async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
     action = get_action(settings.database_url, action_id)
     if action is None:
-        return JSONResponse({"error": "Action not found."}, status_code=404)
+        return JSONResponse({"error": "Booking not found."}, status_code=404)
     if not action.vendor_order_id:
         return JSONResponse(
-            {"error": "No order ID exists for this Action. Check Swiggy app or call 080-67466729."},
+            {"error": "No order ID found. Check the Swiggy app or call 080-67466729."},
             status_code=400,
         )
     if action.check_count >= DEFAULT_MAX_CHECKS:
         return JSONResponse(
-            {"error": "Max status checks (7) reached. Please verify manually."},
+            {"error": "Reached 7 status checks. Check the Swiggy app or call 080-67466729."},
             status_code=400,
         )
     if action.adapter == "stub":
@@ -44,16 +44,16 @@ async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
     elif action.adapter == "dineout":
         if settings.adapter_mode != "dineout":
             return JSONResponse(
-                {"error": "Switch to Live Mode (ADAPTER_MODE=dineout) to check live Swiggy bookings."},
+                {"error": "Connect Swiggy to check live bookings."},
                 status_code=400,
             )
         session = get_session(settings, request.cookies.get(SESSION_COOKIE))
         if not session:
-            return JSONResponse({"error": "Please log in with Swiggy first."}, status_code=401)
+            return JSONResponse({"error": "Please sign in with Swiggy first."}, status_code=401)
         adapter = DineoutAdapter(settings, session.access_token)
     else:
         return JSONResponse(
-            {"error": f"Unsupported adapter: {action.adapter}"},
+            {"error": "Unsupported booking source."},
             status_code=400,
         )
     updated = await check_action_status(
@@ -63,13 +63,13 @@ async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
         max_checks=DEFAULT_MAX_CHECKS,
     )
     if updated.status == "confirmed":
-        msg = f"Settled to confirmed ({updated.vendor_order_id})."
+        msg = f"Booked ({updated.vendor_order_id})."
         level = "confirmed"
     elif updated.status == "failed":
-        msg = f"Settled to failed: {updated.failure_reason or 'cancelled'}."
+        msg = f"Booking failed: {updated.failure_reason or 'cancelled'}."
         level = "failed"
     else:
-        msg = f"Still unknown after check {updated.check_count} of {DEFAULT_MAX_CHECKS}."
+        msg = f"Still checking (attempt {updated.check_count} of {DEFAULT_MAX_CHECKS})."
         level = "unknown"
     return JSONResponse(
         {

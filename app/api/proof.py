@@ -93,7 +93,7 @@ async def api_demo_double_tap(request: Request) -> JSONResponse:
             "level": "confirmed",
             "calls_made": calls_made,
             "deduped_count": deduped_count,
-            "result": f"2 concurrent calls fired -> {calls_made} booking call made, {deduped_count} duplicate blocked.",
+            "result": f"Two taps sent together. {calls_made} booking made, {deduped_count} duplicate blocked.",
         }
     )
 
@@ -129,9 +129,8 @@ async def api_demo_timeout(request: Request) -> JSONResponse:
             "level": "unknown",
             "action": serialize_action(outcome.action),
             "result": (
-                f"Saved as {outcome.action.status} with orderId "
-                f"{outcome.action.vendor_order_id} ({calls_made} call, 0 retries). "
-                "Settler or Check Status will verify it."
+                f"Response dropped. Marked as checking with no retry "
+                f"(order {outcome.action.vendor_order_id} saved so Latch can check it)."
             ),
         }
     )
@@ -169,8 +168,8 @@ def api_demo_crash(request: Request) -> JSONResponse:
             "recovered": recovered,
             "action": serialize_action(updated) if updated else None,
             "result": (
-                f"Recovered {recovered} pending row(s) -> status={final_status}, "
-                f"needs_human={needs_human} ({calls_made} booking calls)."
+                f"Recovered {recovered} interrupted booking(s) as checking "
+                f"({calls_made} extra calls made)."
             ),
         }
     )
