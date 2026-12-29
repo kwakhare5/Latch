@@ -221,11 +221,11 @@ class StubAdapter:
         )
         fault = self._fault_for(request.restaurant_id)
         if fault == "error_failed":
-            return Failed(reason="Stub rejected cart creation", error_code="CART_REJECTED")
+            return Failed(reason="Cart creation was rejected.", error_code="CART_REJECTED")
         if fault == "rate_limited":
-            return RateLimited(retry_after_s=10, reason="Stub rate limited cart")
+            return RateLimited(retry_after_s=10, reason="Too many requests. Please wait.")
         if fault in ("timeout_no_order", "timeout_with_order", "error_unknown"):
-            return Unknown(reason="Stub cart creation timed out", error_code="TIMEOUT")
+            return Unknown(reason="Cart creation timed out.", error_code="TIMEOUT")
 
         cart_key = f"stub-cart-{uuid4().hex[:8]}"
         self.carts[cart_key] = {
@@ -248,10 +248,10 @@ class StubAdapter:
                 error_code="PAYMENT_OPTIONS_FAILED",
             )
         if fault == "rate_limited":
-            return RateLimited(retry_after_s=10, reason="Stub rate limited payment options")
+            return RateLimited(retry_after_s=10, reason="Too many requests. Please wait.")
         if fault in ("timeout_no_order", "timeout_with_order", "error_unknown"):
             return Unknown(
-                reason="Stub payment options timed out",
+                reason="Payment options timed out.",
                 error_code="TIMEOUT",
             )
         if cart_key not in self.carts:
@@ -276,7 +276,7 @@ class StubAdapter:
         )
         fault = self._fault_for(request.restaurant_id)
         if fault == "rate_limited":
-            return RateLimited(retry_after_s=10, reason="Stub gateway rate limited (429)")
+            return RateLimited(retry_after_s=10, reason="Too many requests. Please wait.")
         if fault == "error_failed":
             return Failed(
                 reason="Slot unavailable or rejected by provider",
@@ -363,10 +363,10 @@ class StubAdapter:
         )
         fault = self._payment_fault
         if fault == "rate_limited":
-            return RateLimited(retry_after_s=10, reason="Stub rate limited payment status")
+            return RateLimited(retry_after_s=10, reason="Too many requests. Please wait.")
         if fault in ("timeout_no_order", "timeout_with_order", "error_unknown"):
             return Unknown(
-                reason="Stub payment status timed out",
+                reason="Payment status check timed out.",
                 order_id=order_id,
                 error_code="TIMEOUT",
                 raw={"orderId": order_id, "paasId": paas_id},
@@ -381,7 +381,7 @@ class StubAdapter:
         payment = self.payments.get(order_id)
         if payment is None or payment["paas_id"] != paas_id:
             return Unknown(
-                reason="Payment record not found in stub",
+                reason="Payment record not found.",
                 order_id=order_id,
                 error_code="PAYMENT_NOT_FOUND",
                 raw={"orderId": order_id, "paasId": paas_id},
@@ -425,17 +425,17 @@ class StubAdapter:
         )
         fault = self._confirm_fault
         if fault == "rate_limited":
-            return RateLimited(retry_after_s=10, reason="Stub rate limited confirm order")
+            return RateLimited(retry_after_s=10, reason="Too many requests. Please wait.")
         if fault in ("timeout_no_order", "timeout_with_order", "error_unknown"):
             return Unknown(
-                reason="Stub confirm order timed out",
+                reason="Order confirmation timed out.",
                 order_id=order_id,
                 error_code="CONFIRM_TIMEOUT",
                 raw={"orderId": order_id, "paasId": paas_id},
             )
         if fault == "error_failed":
             return Failed(
-                reason="Stub rejected confirm order",
+                reason="Order confirmation was rejected.",
                 error_code="CONFIRM_REJECTED",
                 raw={"orderId": order_id, "paasId": paas_id},
             )
@@ -443,7 +443,7 @@ class StubAdapter:
         payment = self.payments.get(order_id)
         if payment is None or payment["paas_id"] != paas_id:
             return Unknown(
-                reason="Payment record not found in stub for confirm",
+                reason="Payment record not found.",
                 order_id=order_id,
                 error_code="PAYMENT_NOT_FOUND",
                 raw={"orderId": order_id, "paasId": paas_id},
@@ -463,7 +463,7 @@ class StubAdapter:
         booking = self.bookings.get(order_id)
         if booking is None:
             return Unknown(
-                reason="Order ID not found in stub",
+                reason="Order ID not found.",
                 order_id=order_id,
                 error_code="NOT_FOUND",
             )

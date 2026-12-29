@@ -66,7 +66,7 @@ async def book_free(
 ) -> GuardOutcome:
     """Execute a free booking through the single Guard gate.
 
-    Commits a `pending` row to Postgres before calling the adapter. Any
+    Commits a `pending` row to the database before calling the adapter. Any
     duplicate `idempotency_key` or active Intent returns the existing row with
     `deduplicated=True` and makes zero adapter calls.
     """
