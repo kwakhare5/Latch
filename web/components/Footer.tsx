@@ -8,11 +8,14 @@ export function Footer() {
         <Link href="/" className="transition-colors hover:text-ink-strong">
           Home
         </Link>
+        <Link href="/demo" className="transition-colors hover:text-ink-strong">
+          Demo
+        </Link>
         <Link
-          href="/#features"
+          href="/ledger"
           className="transition-colors hover:text-ink-strong"
         >
-          Features
+          Bookings
         </Link>
         <Link
           href="/#faq"
@@ -23,6 +26,14 @@ export function Footer() {
         <Link href="/book" className="transition-colors hover:text-ink-strong">
           Book a table
         </Link>
+        <a
+          href="https://github.com/kwakhare5/Latch"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-ink-strong"
+        >
+          GitHub
+        </a>
         <span className="ml-auto text-ink-subtle">
           Swiggy Dineout Help &middot; 080-67466729
         </span>

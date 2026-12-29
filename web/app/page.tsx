@@ -30,19 +30,25 @@ export default function HomePage() {
       <main className="flex flex-col gap-24 pb-24 lg:gap-32 lg:pb-32">
         {/* 1. Hero Section */}
         <section className="container-content pt-12 text-center lg:pt-16">
-          <h1 className="text-display mx-auto max-w-[760px]">
-            Book once. Keep what you reserve.
+          <h1 className="text-display mx-auto max-w-[780px]">
+            Swiggy Dineout MCP, without double bookings.
           </h1>
-          <p className="text-deck mx-auto mt-5 max-w-[540px]">
-            Latch stops double bookings on Swiggy Dineout, handles free and UPI
-            deals cleanly, and saves every receipt.
+          <p className="text-deck mx-auto mt-5 max-w-[560px]">
+            Swiggy’s booking tool has no duplicate check and no booking history.
+            Latch adds both — and saves every order ID.
           </p>
           <div className="mt-8 flex flex-col items-center gap-3">
-            <Link href="/book" className="btn-primary">
-              Book a table
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link href="/demo" className="btn-primary">
+                Try live demo
+              </Link>
+              <Link href="/book" className="btn-secondary">
+                Book a table
+              </Link>
+            </div>
             <span className="text-[13px] text-ink-subtle">
-              Free tables &amp; UPI prebooks for Swiggy Dineout.
+              Demo runs safely against a local stub. No real money or Swiggy
+              login.
             </span>
           </div>
 
@@ -52,7 +58,9 @@ export default function HomePage() {
         {/* 2. Why Latch — Without vs With Comparison */}
         <section className="container-content">
           <div className="mx-auto max-w-[820px]">
-            <h2 className="text-heading text-center">Why Latch.</h2>
+            <h2 className="text-heading text-center">
+              What breaks without Latch.
+            </h2>
             <div className="mt-10 overflow-hidden rounded-[20px] border border-border-base bg-white">
               <div className="grid grid-cols-[1.1fr_1fr_1.1fr] border-b border-border-base bg-surface-muted px-5 py-3.5 text-[12px] font-medium text-ink-muted">
                 <span>Moment</span>
@@ -81,9 +89,7 @@ export default function HomePage() {
 
         {/* 3. 6-Column Bento Grid (2 + 3 + 1) */}
         <section id="features" className="container-content">
-          <h2 className="text-heading text-center">
-            Turn booking into certainty.
-          </h2>
+          <h2 className="text-heading text-center">What Latch adds.</h2>
 
           <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-6">
             {/* Row 1 Left (col-span-3) */}
@@ -231,10 +237,11 @@ export default function HomePage() {
               </div>
               <div className="mt-6">
                 <h3 className="font-serif text-[22px] font-medium tracking-[-0.015em] text-ink-strong">
-                  Stay on top of it
+                  Status checks, not retries
                 </h3>
                 <p className="text-body mt-1.5">
-                  Check any unsure booking without sending another request.
+                  Check any unsure booking using its order ID without sending a
+                  second booking request.
                 </p>
               </div>
             </div>
@@ -279,12 +286,16 @@ export default function HomePage() {
 
         {/* 5. Bottom Conversion CTA */}
         <section className="container-content text-center">
-          <h2 className="text-heading">Ready for your next table?</h2>
-          <p className="text-deck mx-auto mt-3 max-w-[440px]">
-            Book free tables or UPI prebook deals once, never twice.
+          <h2 className="text-heading">See how it handles a crash.</h2>
+          <p className="text-deck mx-auto mt-3 max-w-[460px]">
+            Trigger a double-tap, timeout, or mid-flight crash with no Swiggy
+            login required.
           </p>
-          <div className="mt-7">
-            <Link href="/book" className="btn-primary">
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/demo" className="btn-primary">
+              Try live demo
+            </Link>
+            <Link href="/book" className="btn-secondary">
               Book a table
             </Link>
           </div>

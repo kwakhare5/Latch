@@ -20,10 +20,16 @@ export function Navbar() {
 
         <nav className="flex items-center gap-5" aria-label="Primary">
           <Link
-            href="/#features"
+            href="/demo"
             className="hidden text-[14px] font-medium text-ink-muted transition-colors hover:text-ink-strong sm:inline"
           >
-            Features
+            Demo
+          </Link>
+          <Link
+            href="/ledger"
+            className="hidden text-[14px] font-medium text-ink-muted transition-colors hover:text-ink-strong sm:inline"
+          >
+            Bookings
           </Link>
           <Link
             href="/#faq"
