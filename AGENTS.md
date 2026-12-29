@@ -11,8 +11,8 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
-- Database: `docker start latch-postgres` (local Postgres 16 container on port `5433`; Neon in prod) then apply `schema.sql`
-- Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`)
+- Database: `docker start latch-postgres` (local Postgres 16 container on port `5433`; Neon in prod). `ensure_schema()` applies `schema.sql` automatically on startup.
+- Env vars needed (names only, no secrets): `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`, default `stub`), `ALLOWED_ORIGINS`
 
 ## Specialist skills
 - Load from `C:\Users\kwakh\.agents\docs\skill-index.md` -> `C:\Users\kwakh\.agents\library\` only when needed.
@@ -43,4 +43,4 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - `tests/`: Proof tests T1–T9 + unit tests (`test_guard_proof.py`, `test_paid_upi_proof.py`, `test_settler_and_web.py`, `test_oauth_refresh.py`, `test_dineout_adapter.py`)
 - `docs/adr/`: Architectural Decision Records (`0001`, `0002`, `0003`)
 - `.scratch/phase-6-live-swiggy/`: Active feature spec and ticket tracker
-- Docs present: `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `GLOSSARY.md`, `TASKS.md`, `JOURNAL.md`, `docs/adr/`
+- Docs present: `README.md`, `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `GLOSSARY.md`, `TASKS.md`, `JOURNAL.md`, `docs/adr/`

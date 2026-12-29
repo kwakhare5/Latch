@@ -28,3 +28,11 @@ Chronological record of meaningful engineering changes and verification evidence
 - **Problem:** Needed automatic `unknown` recovery, the 3 plain HTML/CSS views, SQL + session proof metrics, and repeatable Stub-locked fault demos without changing `schema.sql`.
 - **Change:** Added `app/settler.py`, extended `app/db.py` (`list_settler_candidates`, `median_settle_seconds`, `failures_by_tool`), replaced `app/main.py` with FastAPI `lifespan` (boot recovery + Settler loop + shared `StubAdapter`) and PRG routes (`/`, `/ledger`, `/proof`), added `app/templates/` + `app/static/styles.css`, `pytest.ini`, and `tests/test_settler_and_web.py`.
 - **Proof:** `pytest -v` → `13 passed in 3.41s` (T1–T4, T8, T9 + Settler backoff/Retry-After/3-error `needs_human` + extended metrics + all 3 views + manual Check Status + 3 repeatable demo buttons).
+
+## 2026-12-28 — Phase 4 complete: Paid UPI flow (T5–T7, T9)
+- **Change:** Added `start_cart` → `get_payment_options` → `place_booking(UPI)` → `check_payment_status` → `finalize_order` → `get_booking_status` across `base.py`, `guard.py`, and `stub.py`, plus `Awaiting payment` UI badge. Extended T9 grep gate to `.finalize_order` and raw `"confirm_order"`.
+- **Proof:** `python -m pytest -v` passed (T1–T9).
+
+## 2026-12-29 — Next.js migration, copy cleanup, and live Swiggy probe
+- **Change:** Replaced legacy Jinja2 UI with Next.js App Router (`web/`), deployed frontend on Vercel and FastAPI backend on Render (`ADAPTER_MODE=stub`), removed `docker-compose.yml` (`cd79977`). Fixed OAuth refresh to send JSON (`app/auth.py`), implemented `DineoutAdapter` write methods (`app/adapters/dineout.py`), unlocked live routes with no silent fallback (`app/api/booking.py`), and aligned all user-facing copy to plain YC style (`09a686a`, `4126b8d`, `d0092f9`, `457bb2a`).
+- **Proof:** `python -m pytest -v` → `28 passed in 5.68s`; `cd web; npm run build` → `Compiled successfully in 917ms`. Authenticated read-only probe `POST https://mcp.swiggy.com/dineout` (`tools/list`) still returned `403 text/html`, `server: AmazonS3` (zero booking calls made).

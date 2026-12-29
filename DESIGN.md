@@ -1,56 +1,56 @@
-# DESIGN.md — Design System (Tatami Light + Latch Mark)
+# DESIGN.md — Design System (Light Muesli)
 
-Single source of truth for `web/app/globals.css` tokens, typography, spacing, radii, and elevation.
+Single source of truth for `web/app/globals.css` tokens, typography, spacing, and controls.
 
 ---
 
 ## 1. Colors
 | Token | Value | Usage |
 |---|---|---|
-| `--color-bg` | `#ffffff` | Page canvas, cards, sticky header |
-| `--color-surface-muted` | `#f9f9f8` | Soft section backdrops, sidebars, table headers |
-| `--color-surface-neutral` | `#f6f5f4` | Secondary buttons, chips, neutral cards |
-| `--color-surface-hover` | `#ebe9e6` | Subtle active list/nav states |
-| `--color-surface-active` | `#dfdcd9` | Secondary button hover |
-| `--color-ink-strong` | `rgba(0,0,0,0.95)` | Headings, primary titles |
-| `--color-ink` | `rgba(0,0,0,0.90)` | Body UI, nav links |
-| `--color-ink-muted` | `rgba(0,0,0,0.54)` | Subheadlines, descriptions, captions |
-| `--color-ink-subtle` | `rgba(0,0,0,0.42)` | Uppercase labels, metadata |
-| `--color-ink-disabled` | `rgba(0,0,0,0.30)` | Disabled controls |
-| `--color-border-subtle` | `rgba(0,0,0,0.06)` | Dividers, header/footer separators |
-| `--color-border-base` | `rgba(0,0,0,0.10)` | Card & control borders |
-| `--color-border-hover` | `rgba(0,0,0,0.20)` | Interactive hover borders |
-| `--color-brand-amber` | `#f59e0b` | Logo primary stroke (`web/app/icon.svg`) |
-| `--color-brand-orange` | `#ea580c` | Logo secondary stroke (`web/app/icon.svg`) |
-| `--color-status-success` | `#14832b` | Verified / synced states |
-| `--color-status-warning` | `#a65300` | In-review badges |
-| `--color-status-error` | `#f64932` | Errors |
+| `--color-bg` | `#fbfbfa` | Page canvas |
+| `--color-surface-card` | `#ffffff` | Cards, panels, inputs |
+| `--color-surface-muted` | `#f3f2f0` | Soft backdrops, table headers, tab rails |
+| `--color-surface-neutral` | `#f3f2f0` | Secondary neutral controls |
+| `--color-surface-hover` | `#eae8e4` | Hover state |
+| `--color-surface-active` | `#e2dfd9` | Active state |
+| `--color-ink-strong` | `#141413` | Headings, primary buttons, strong labels |
+| `--color-ink` | `#1f1f1d` | Body UI, nav links |
+| `--color-ink-muted` | `#666560` | Subheadlines, descriptions |
+| `--color-ink-subtle` | `#8a8882` | Captions, metadata |
+| `--color-ink-disabled` | `#aba9a3` | Disabled controls |
+| `--color-border-subtle` | `#efede9` | Row dividers |
+| `--color-border-base` | `#e7e5e4` | Card and control borders |
+| `--color-border-hover` | `#d6d3d1` | Hover borders |
+| `--color-brand` | `#ff6900` | Warm orange accent |
+| `--color-brand-subtle` | `#fff2e8` | Soft orange tint |
+| `--color-status-success` | `#15803d` | Booked / verified |
+| `--color-status-success-soft` | `#e8f5ec` | Success badge fill |
+| `--color-status-warning` | `#c2410c` | Checking / Awaiting payment / Needs you |
+| `--color-status-warning-soft` | `#fff2e8` | Warning badge fill |
+| `--color-status-error` | `#dc2626` | Failed / errors |
 
 ---
 
 ## 2. Typography
-- **Sans:** `Inter` (`400–700`, optical `lnum` + `ss01`)
-- **Serif:** `Literata` (`400–700`, wordmark & editorial headings)
+- **Sans:** `Inter` (`400–700`, `--font-inter`)
+- **Serif:** `Literata` (`400–700`, `--font-literata`, wordmark & headings)
+- **Mono:** `ui-monospace, "SFMono-Regular", "Menlo", monospace`
 - **Scale classes (`globals.css`):**
-  - `.text-display` — `40px` → `64px` (`sm`), `-0.033em`
-  - `.text-heading` — `28px` → `44px` (`sm`), `-0.03em`
-  - `.text-deck` — `16px` → `18px` (`sm`), muted ink
-  - `.text-feature-title` — `17px`, weight `500`
-  - `.text-body` — `16px`, weight `400`, muted ink
+  - `.text-display` — `2.125rem` (`34px`) → `2.75rem` (`44px`, `sm`) → `3.25rem` (`52px`, `lg`), serif
+  - `.text-heading` — `2rem` (`32px`) → `3rem` (`48px`, `lg`), serif
+  - `.text-deck` — `1.0625rem` (`17px`), muted ink
+  - `.text-body` — `0.9375rem` (`15px`), muted ink
 
 ---
 
-## 3. Layout, Spacing & Radii
-- **Header height:** `64px` (`--spacing-header`)
-- **Containers:** `.container-wide` (`1320px`), `.container-content` (`1240px`), horizontal padding `16px` → `24px` (`sm`) → `32px` (`lg`)
-- **Section rhythm:** `.section-space` (`64px` vertical mobile, `96px` desktop)
-- **Card padding:** `p-6` (`24px`) default, `p-8` / `p-10` inside large hero/diagram frames
-- **Grid gap:** `gap-8 md:gap-10` for 3-column feature rows, `gap-6` for carousels
-- **Radii:** `4px` icons, `8px` list items/nav links, `12px` cards/windows/popovers, `16px` large section panels, `9999px` pill buttons & badges
+## 3. Layout & Spacing
+- **Containers:** `.container-content` / `.container-wide` (`72rem` / `1152px`), `.container-reader` (`680px`), horizontal padding `1.5rem` (`24px`)
+- **Section rhythm:** `.section-space` (`4rem` / `64px` vertical padding)
+- **Radii:** `10px` buttons/inputs, `14px`–`24px` cards/panels, `9999px` badges & tab pills
 
 ---
 
 ## 4. Controls
-- `.btn-primary` — `min-h: 44px`, `8px 24px`, `16px`, black pill, white text
-- `.btn-secondary` — `min-h: 44px`, `8px 24px`, `16px`, `#f6f5f4` pill, black text
-- `.btn-sm` — `h: 34px`, `0 16px`, `14px`, pill CTA for sticky header
+- `.btn-primary` — `height: 44px`, `0 22px`, `rounded-[10px]`, `#141413` fill, white text
+- `.btn-secondary` — `height: 44px`, `0 22px`, `rounded-[10px]`, white fill, `#e7e5e4` border, `#141413` text
+- `.btn-sm` — `height: 36px`, `0 16px`, `rounded-[10px]`, `#141413` fill, white text

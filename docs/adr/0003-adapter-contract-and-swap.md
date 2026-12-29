@@ -1,6 +1,6 @@
 # Strict adapter contract and explicit mode swap
 
-Latch defines one provider-neutral `BookingAdapter` protocol (`app/adapters/base.py`) with normalized outcomes (`Confirmed`, `Failed`, `Unknown`, `RateLimited`) and neutral write methods (`place_booking`, `start_cart`). An explicit `ADAPTER_MODE=stub|dineout` env var (default `stub`) selects the active adapter: `StubAdapter` runs in-process for fast local development and proof tests, while `DineoutAdapter` owns the raw Swiggy MCP tool strings (`book_table`, `create_cart`). If `ADAPTER_MODE=dineout` fails, Latch fails loud and never silently falls back to `StubAdapter`, preventing fake confirmations during live outages.
+Latch defines one provider-neutral `BookingAdapter` protocol (`app/adapters/base.py`) with normalized outcomes (`Confirmed`, `Failed`, `Unknown`, `RateLimited`) and neutral write methods (`place_booking`, `start_cart`, `finalize_order`). An explicit `ADAPTER_MODE=stub|dineout` env var (default `stub`) selects the active adapter: `StubAdapter` runs in-process for fast local development and proof tests, while `DineoutAdapter` owns the raw Swiggy MCP tool strings (`book_table`, `create_cart`, `confirm_order`). If `ADAPTER_MODE=dineout` fails, Latch fails loud and never silently falls back to `StubAdapter`, preventing fake confirmations during live outages.
 
 ## Considered Options
 

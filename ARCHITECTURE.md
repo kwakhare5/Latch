@@ -27,11 +27,11 @@ User (Manual Web UI)
 ## Subsystems and modules
 | Subsystem | Module / File | Owns | Boundary / Interface |
 |---|---|---|---|
-| Entry | `app/main.py`, `app/api/`, `web/` | FastAPI JSON API routers (`auth`, `booking`, `ledger`, `proof`) + Next.js App Router UI (`demo_user` in `stub` mode) | HTTP (`localhost:8000`, `localhost:3000`) |
+| Entry | `app/main.py`, `app/api/`, `web/` | FastAPI JSON API routers (`auth`, `booking`, `ledger`, `proof`) + Next.js App Router UI (`demo_user` in `stub` mode) | HTTP (local `8000`/`3000`; prod Render + Vercel) |
 | Entry | `app/auth.py` | Swiggy OAuth 2.1 + PKCE, single refresh on `401`, encrypted session tokens (`dineout` mode only) | `/auth/login`, `/auth/callback`, `user_sessions` |
 | Safety | `app/guard.py` | Intent fingerprint, idempotency lock, atomic claim, single gate (`.place_booking` / `.start_cart` / `.finalize_order`), free & paid UPI step order | Python function boundary (enforced by T9 grep test) |
 | Ledger | `app/db.py`, `schema.sql` | Parameterized SQL (`psycopg` v3), `actions` CRUD, boot recovery, SQL proof metrics | Postgres 16 |
-| Recovery | `app/settler.py` | Backoff polling (`10s → 30s → 1m → 2m`, max 7 checks), `429 Retry-After`, `needs_human` flag, manual Check Status | In-process FastAPI background loop |
+| Recovery | `app/settler.py` | Backoff polling (`10s → 30s → 1m → 2m`, max 7 checks), `429 Retry-After`, `needs_human` flag, manual Check Status | In-process loop (`stub` mode only for now) |
 | Swiggy Bridge | `app/adapters/base.py` | Shared `BookingAdapter` protocol + normalized results (`Confirmed`, `Failed`, `Unknown`, `RateLimited`) | Provider-neutral interface |
 | Swiggy Bridge | `app/adapters/dineout.py` | Real Swiggy Dineout MCP client (`mcp.swiggy.com/dineout`); sole owner of raw `"book_table"`, `"create_cart"`, `"confirm_order"` strings | FastMCP client |
 | Swiggy Bridge | `app/adapters/stub.py` | In-process fault-injecting test adapter (double-tap, timeout, cancel, crash) | `BookingAdapter` |
@@ -53,7 +53,7 @@ User (Manual Web UI)
 - **Services:**
   - Swiggy Dineout MCP (`mcp.swiggy.com/dineout`) — OAuth 2.1 + PKCE, restaurant search, slots, bookings, UPI status.
   - Postgres 16 — Docker Compose locally, Neon in prod.
-- **Env var names only (never values):** `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`; default `stub`, no silent fallback)
+- **Env var names only (never values):** `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`; default `stub`, no silent fallback), `ALLOWED_ORIGINS`
 
 ## Key flows
 ### Free booking (₹0)

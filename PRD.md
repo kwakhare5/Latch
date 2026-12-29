@@ -17,7 +17,7 @@ When an AI agent or a user clicks "Book" on a flaky network, two things go wrong
 **Latch** sits between the user/AI agent and Swiggy's MCP server. It adds **two things** Swiggy does not have:
 
 1. **The Guard:** one single code path that guarantees **one intent = at most one booking call**, even on double-taps, dropped networks, retries, or process crashes.
-2. **The Ledger (Booking History):** one Postgres table that records every booking attempt *before* the network call, keeps the `orderId`, and verifies `unknown` bookings using `get_booking_status`.
+2. **The Ledger (Booking History):** Postgres tables (`actions`, `user_sessions`, `oauth_clients`) that record every booking attempt *before* the network call, keep the `orderId`, and verify `unknown` bookings using `get_booking_status`.
 
 Latch is designed to be **tool-agnostic**: the guard and ledger work for any unsafe MCP write tool, and **Swiggy Dineout** (free tables + paid UPI deals) is the first live adapter.
 
@@ -30,7 +30,7 @@ Latch is designed to be **tool-agnostic**: the guard and ledger work for any uns
 ```text
   [ Manual Web Buttons ] ──┐
                            ├──► Latch Guard & Ledger (FastAPI + FastMCP) ──► Postgres (`actions`)
-  [ AI Chat Box (LLM)  ] ──┘                 │
+  [ AI Chat Box (v2)   ] ──┘                 │
                                              ├──► Real: mcp.swiggy.com/dineout (OAuth 2.1 + PKCE)
                                              └──► Test: Local Stub MCP (counts calls & faults)
 ```
@@ -62,7 +62,7 @@ Next.js App Router UI in `web/` talking to the FastAPI JSON API.
 ### View 1 — Book (Manual)
 - **Manual mode:** pick city/area, party size, date/time → search restaurants (`search_restaurants_dineout`) → inspect details/slots (`get_restaurant_details`, `get_available_slots`) → click **Book Table** (free or paid UPI).
 - *(Chat mode via Gemini is deferred to v2.)*
-- Shows clear plain-English states: empty, loading, no slots (with nearby time shifts), confirmed (green tick + `orderId`), pending payment, `unknown` (*"Checking with Swiggy—do not book again"*), and failed.
+- Shows clear plain-English states: `Starting`, `Booked`, `Awaiting payment`, `Checking`, `Failed`, and `Needs you`.
 
 ### View 2 — Booking History (Ledger)
 - Table of every row in Postgres: venue/summary, `status`, `idempotency_key`, `vendor_order_id`, amount (if paid), timestamps, and plain failure reason.

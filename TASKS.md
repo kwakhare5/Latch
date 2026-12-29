@@ -56,6 +56,6 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 **Goal:** Swap `ADAPTER_MODE=dineout` once Swiggy clears the `403` (zero rewrite of `guard.py`/`db.py`/`settler.py`/UI).
 
 - [x] **Task 6.1:** Fix `refresh_access_token` in `app/auth.py` to send `json={...}` instead of form-encoded `data={...}` per Swiggy's `authenticate.md`.
-- [ ] **Task 6.2:** Implement `BookingAdapter` write methods in `app/adapters/dineout.py` (done, `28 passed`) and verify 1 real ₹0 free booking on `localhost:8000` (pending user approval + Swiggy clearing the `403`).
+- [ ] **Task 6.2:** Implement `BookingAdapter` write methods in `app/adapters/dineout.py` (done, `28 passed`) and verify 1 real ₹0 free booking on `localhost:8000` (blocked: `2026-12-29` authenticated read-only `tools/list` probe returned `403 text/html`, `server: AmazonS3`).
 - [ ] **Task 6.3:** Record 2–3 minute demo video and submit at `mcp.swiggy.com/builders/access`.
-- [ ] **Task 6.4:** Apply frozen `schema.sql` to Neon Postgres and swap `DATABASE_URL` in production env (only with explicit user approval).
+- [ ] **Task 6.4:** Verify frozen `schema.sql` on Neon Postgres and confirm Render env keys (`DATABASE_URL`, `ADAPTER_MODE`, `ALLOWED_ORIGINS`, `PYTHON_VERSION` already set; add `TOKEN_ENCRYPTION_KEY` and `SWIGGY_REDIRECT_URI` when switching to `dineout`) — only with explicit user approval.
