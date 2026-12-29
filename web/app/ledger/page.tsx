@@ -71,8 +71,8 @@ export default function LedgerPage() {
           <div className="max-w-[640px]">
             <h1 className="text-heading">Bookings.</h1>
             <p className="text-deck mt-3">
-              Permanent history saved in Postgres. Opening this page makes zero
-              Swiggy calls.
+              Every booking attempt saved permanently. Loading this page makes
+              zero Swiggy calls.
             </p>
           </div>
           <Link href="/#demo" className="btn-secondary">
@@ -163,7 +163,7 @@ export default function LedgerPage() {
                         />
                       </td>
                       <td className="px-4 py-4 align-top text-[13px] text-ink-muted">
-                        {action.adapter === "stub" ? "Stub" : "Dineout"}
+                        {action.adapter === "stub" ? "Demo" : "Swiggy"}
                       </td>
                       <td className="px-4 py-4 align-top font-mono text-[12px] text-ink-muted">
                         {action.vendor_order_id ?? "—"}

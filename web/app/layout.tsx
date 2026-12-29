@@ -17,7 +17,7 @@ const literata = Literata({
 });
 
 export const metadata: Metadata = {
-  title: "Latch — Book once. Never twice.",
+  title: "Latch — Safe bookings for Swiggy MCP",
   description:
     "Stops double bookings on Swiggy Dineout and keeps every receipt.",
 };

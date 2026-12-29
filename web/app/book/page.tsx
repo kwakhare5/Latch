@@ -18,7 +18,7 @@ function getRestaurantId(r: Restaurant, idx: number): string {
 }
 
 function getRestaurantName(r: Restaurant, idx: number): string {
-  return String(r.name ?? `Venue ${idx + 1}`);
+  return String(r.name ?? `Restaurant ${idx + 1}`);
 }
 
 function getSlotTime(s: Slot): string {
@@ -72,13 +72,13 @@ export default function BookPage() {
     try {
       const data = await api.restaurants(query.trim() || "Indiranagar");
       if (!data.is_authenticated) {
-        setError("Log in with Swiggy first to search live venues.");
+        setError("Sign in with Swiggy first to search restaurants.");
         setRestaurants([]);
         return;
       }
       setRestaurants(data.restaurants);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load venues.");
+      setError(err instanceof Error ? err.message : "Failed to load restaurants.");
     } finally {
       setLoading(false);
     }
@@ -138,7 +138,7 @@ export default function BookPage() {
         >
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium text-ink-muted">
-              Search restaurants
+              Area or restaurant
             </span>
             <input
               type="text"
@@ -173,7 +173,7 @@ export default function BookPage() {
             />
           </label>
           <button type="submit" disabled={loading} className="btn-primary h-11">
-            {loading ? "Searching..." : "Search restaurants"}
+            {loading ? "Searching..." : "Search"}
           </button>
         </form>
 
@@ -301,13 +301,6 @@ export default function BookPage() {
                 className="btn-primary disabled:opacity-40"
               >
                 {booking ? "Booking..." : "Book free table"}
-              </button>
-              <button
-                type="button"
-                disabled
-                className="btn-secondary cursor-not-allowed opacity-50"
-              >
-                Paid slots coming soon
               </button>
             </div>
           </div>

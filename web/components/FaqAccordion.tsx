@@ -21,7 +21,7 @@ const ITEMS = [
   },
   {
     q: "Where are my receipts stored?",
-    a: "Every booking attempt and confirmation ID stays saved locally so you can check your status anytime.",
+    a: "Every booking attempt and confirmation ID stays saved permanently so you can check your status anytime.",
   },
 ];
 

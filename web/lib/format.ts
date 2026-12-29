@@ -9,6 +9,9 @@ export function formatActionLabel(action: LedgerAction): string {
       ? `✓ Booked · ${action.vendor_order_id}`
       : "✓ Booked";
   }
+  if (action.status === "unknown" && action.payment_state === "pending") {
+    return "Awaiting payment — finish UPI first.";
+  }
   if (action.status === "unknown") {
     return "Checking status — please don't book again.";
   }

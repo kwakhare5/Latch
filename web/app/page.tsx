@@ -6,12 +6,12 @@ import { Navbar } from "@/components/Navbar";
 
 const COMPARISONS = [
   {
-    case: "Double tap",
+    case: "Double-tap",
     without: "Two tables booked",
     withLatch: "One booking, second ignored",
   },
   {
-    case: "Connection drop",
+    case: "Timeout",
     without: "Blind retry, duplicate risk",
     withLatch: "Checks real status quietly",
   },

@@ -21,9 +21,9 @@ const DEMOS: {
     label: "Double-tap",
     title: "Double-tap",
     body: "Sends two booking calls at the same time for the same table. Latch lets only one through.",
-    button: "Fire double-tap",
+    button: "Run double-tap",
     steps: [
-      "1. Saved pending",
+      "1. Locked before call",
       "2. Called tool (1×)",
       "3. Second tap blocked",
     ],
@@ -33,9 +33,9 @@ const DEMOS: {
     label: "Timeout",
     title: "Timeout",
     body: "Drops the response mid-booking. Marks it as checking instead of retrying blindly.",
-    button: "Fire timeout",
+    button: "Run timeout",
     steps: [
-      "1. Saved pending",
+      "1. Locked before call",
       "2. Response dropped",
       "3. Marked checking (no retry)",
     ],
@@ -45,9 +45,9 @@ const DEMOS: {
     label: "Crash recovery",
     title: "Crash recovery",
     body: "Saves the row before calling out, then simulates a restart. Recovers as checking and never re-books.",
-    button: "Fire crash",
+    button: "Run crash",
     steps: [
-      "1. Saved pending",
+      "1. Locked before call",
       "2. Process restarted",
       "3. Recovered as checking",
     ],
@@ -205,7 +205,7 @@ export function HeroShowcase() {
             {result.action && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
                 <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono">
-                  <span>key: {result.action.idempotency_key}</span>
+                  <span>Ref: {result.action.idempotency_key}</span>
                   <span>{formatTimestamp(result.action.created_at)}</span>
                 </div>
                 <Link
@@ -221,7 +221,7 @@ export function HeroShowcase() {
       </div>
 
       <p className="mt-4 text-center text-[12px] text-ink-subtle">
-        Runs against the local stub and Postgres. No real money or Swiggy login.
+        Runs in demo mode. No real money or Swiggy login.
       </p>
     </div>
   );
