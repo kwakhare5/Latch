@@ -36,3 +36,11 @@ Chronological record of meaningful engineering changes and verification evidence
 ## 2026-12-29 — Next.js migration, copy cleanup, and live Swiggy probe
 - **Change:** Replaced legacy Jinja2 UI with Next.js App Router (`web/`), deployed frontend on Vercel and FastAPI backend on Render (`ADAPTER_MODE=stub`), removed `docker-compose.yml` (`cd79977`). Fixed OAuth refresh to send JSON (`app/auth.py`), implemented `DineoutAdapter` write methods (`app/adapters/dineout.py`), unlocked live routes with no silent fallback (`app/api/booking.py`), and aligned all user-facing copy to plain YC style (`09a686a`, `4126b8d`, `d0092f9`, `457bb2a`).
 - **Proof:** `python -m pytest -v` → `28 passed in 5.68s`; `cd web; npm run build` → `Compiled successfully in 917ms`. Authenticated read-only probe `POST https://mcp.swiggy.com/dineout` (`tools/list`) still returned `403 text/html`, `server: AmazonS3` (zero booking calls made).
+
+## 2026-12-30 — Stub Mode benchmark suite (`scripts/benchmark.py`)
+- **Change:** Added deterministic T9-safe `scripts/benchmark.py` covering a 50-way concurrency storm, 100-intent fault mix, and 25-intent Paid UPI gate against local Postgres 16 (`latch-postgres`) and `StubAdapter`.
+- **Proof:** `python scripts/benchmark.py --cleanup` (`run_id=bff36e54`, commit `e7963a0`):
+  - Concurrency storm (50 parallel, same Intent): `1` booking call, `49` duplicates blocked, `0` double-bookings, p50 `12.26 ms`, p95 `13.51 ms`.
+  - Fault mix (100 Intents): `60` confirmed (incl. `20` settled), `33` unknown (`33` `needs_human`), `7` failed, `0` blind retries, settle p50 `22.5 ms` / p95 `23.96 ms`.
+  - Paid UPI gate (25 Intents): `25/25` held *Awaiting payment*, `0` premature confirms, `12/12` confirmed after payment.
+- **T9 check:** `python -m pytest tests/test_guard_proof.py -k test_t9 -v` → `1 passed in 0.13s`.

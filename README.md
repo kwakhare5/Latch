@@ -77,6 +77,16 @@ npm run dev
 Required env vars (names only; see [.env.example](.env.example)):
 `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`), `ALLOWED_ORIGINS`.
 
+## Benchmarks (Stub Mode)
+
+Measured with `python scripts/benchmark.py --cleanup` on local Postgres 16 + `StubAdapter` (commit `e7963a0`, `run_id=bff36e54`). Live Swiggy latency is not yet measured due to upstream `403`.
+
+| Workload | Result |
+|---|---|
+| Concurrency storm (50 parallel, same Intent) | `1` booking call, `49` duplicates blocked, `0` double-bookings, p50 `12.26 ms`, p95 `13.51 ms` |
+| Fault mix (100 Intents: 40 ok, 20 timeout+id, 15 timeout-no-id, 8 rate-limit, 7 failed, 10 crash) | `60` confirmed (incl. `20` settled), `33` unknown (`33` `needs_human`), `7` failed, `0` blind retries, settle p50 `22.5 ms` / p95 `23.96 ms` |
+| Paid UPI gate (25 Intents) | `25/25` held Awaiting payment, `0` premature confirms, `12/12` confirmed after payment |
+
 ## Tests
 
 ```powershell
