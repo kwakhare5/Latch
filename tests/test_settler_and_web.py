@@ -269,6 +269,7 @@ def test_three_views_booking_manual_check_and_demos():
                 double_tap = rd.json()
                 assert double_tap["calls_made"] == 1
                 assert double_tap["deduped_count"] == 1
+                assert double_tap["action"]["vendor_order_id"] is not None
                 assert "1 booking made, 1 duplicate blocked" in double_tap["result"]
 
                 rt = client.post("/api/proof/demo/timeout")

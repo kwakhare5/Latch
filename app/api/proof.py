@@ -87,12 +87,14 @@ async def api_demo_double_tap(request: Request) -> JSONResponse:
             status=outcome.action.status,
         )
     deduped_count = sum(1 for o in outcomes if o.deduplicated)
+    primary = next((o for o in outcomes if not o.deduplicated), outcomes[0])
     return JSONResponse(
         {
             "title": "Double-Tap",
             "level": "confirmed",
             "calls_made": calls_made,
             "deduped_count": deduped_count,
+            "action": serialize_action(primary.action),
             "result": f"Two taps sent together. {calls_made} booking made, {deduped_count} duplicate blocked.",
         }
     )

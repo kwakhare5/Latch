@@ -39,12 +39,11 @@ Single source of truth for `web/app/globals.css` tokens, typography, spacing, an
   - `.text-display` — `2.125rem` (`34px`) → `2.75rem` (`44px`, `sm`) → `3.25rem` (`52px`, `lg`), serif
   - `.text-heading` — `2rem` (`32px`) → `3rem` (`48px`, `lg`), serif
   - `.text-deck` — `1.0625rem` (`17px`), muted ink
-  - `.text-body` — `0.9375rem` (`15px`), muted ink
 
 ---
 
 ## 3. Layout & Spacing
-- **Containers:** `.container-content` / `.container-wide` (`72rem` / `1152px`), `.container-reader` (`680px`), horizontal padding `1.5rem` (`24px`)
+- **Containers:** `.container-content` (`72rem` / `1152px`), `.container-reader` (`680px`), horizontal padding `1.5rem` (`24px`)
 - **Section rhythm:** `.section-space` (`4rem` / `64px` vertical padding)
 - **Radii:** `10px` buttons/inputs, `14px`–`24px` cards/panels, `9999px` badges & tab pills
 

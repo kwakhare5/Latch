@@ -38,6 +38,7 @@ User (Manual Web UI)
 
 ## Data and storage
 - **Primary store:** Postgres 16 (local `latch-postgres` container on port `5433`; Neon via `DATABASE_URL` in prod).
+- **Hosting:** Render (`latch-backend` FastAPI service) + Vercel (`web/` Next.js frontend).
 - **Schema / source of truth:** `schema.sql` (plain SQL via `psycopg` v3; no ORM/Alembic).
 - **Tables:**
   - `actions`: permanent booking attempt history (`status`, `idempotency_key`, `request_fingerprint`, `vendor_order_id`, `cart_key`, `amount_inr`, `payment_state`, `check_count`, `needs_human`, `last_response`, `failure_reason`, timestamps).
@@ -52,7 +53,8 @@ User (Manual Web UI)
 ## External dependencies and env vars
 - **Services:**
   - Swiggy Dineout MCP (`mcp.swiggy.com/dineout`) — OAuth 2.1 + PKCE, restaurant search, slots, bookings, UPI status.
-  - Postgres 16 — Docker Compose locally, Neon in prod.
+  - Postgres 16 — local `latch-postgres` container on `5433`, Neon in prod.
+- **Security rules (live mode):** `GET /api/ledger` and `POST /api/ledger/{id}/check` require login and scope rows strictly to `session.user_id`; `latch_session` sets `secure=True` whenever `SWIGGY_REDIRECT_URI` starts with `https://`.
 - **Env var names only (never values):** `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`; default `stub`, no silent fallback), `ALLOWED_ORIGINS`
 
 ## Key flows

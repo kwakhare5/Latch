@@ -21,23 +21,6 @@ export interface LedgerAction {
   updated_at: string;
 }
 
-export interface ProofMetrics {
-  total_actions: number;
-  confirmed: number;
-  unknown: number;
-  failed: number;
-  pending: number;
-  needs_human: number;
-  unknown_rate: number | null;
-  median_settle_seconds: number | null;
-  failures_by_tool: Record<string, number>;
-}
-
-export interface OverviewResponse {
-  adapter_mode: "stub" | "dineout" | string;
-  metrics: ProofMetrics;
-}
-
 export interface Restaurant {
   id?: string;
   restaurant_id?: string;
@@ -95,18 +78,6 @@ export interface LedgerCheckResponse {
   error?: string;
 }
 
-export interface ProofResponse {
-  adapter_mode: string;
-  selected_adapter: "stub" | "dineout";
-  metrics: ProofMetrics;
-  session_stats: {
-    duplicates_blocked: number;
-    booking_calls: number;
-    confirmed_this_session: number;
-  };
-  calls_per_confirmed: number | null;
-}
-
 export interface FaultDemoResponse {
   title: string;
   level: "confirmed" | "unknown" | "failed";
@@ -135,7 +106,6 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  overview: () => fetchJson<OverviewResponse>("/api/overview"),
   restaurants: (q: string) =>
     fetchJson<RestaurantsResponse>(
       `/api/restaurants?q=${encodeURIComponent(q)}`
@@ -163,8 +133,6 @@ export const api = {
     fetchJson<LedgerCheckResponse>(`/api/ledger/${actionId}/check`, {
       method: "POST",
     }),
-  proof: (adapter: "stub" | "dineout") =>
-    fetchJson<ProofResponse>(`/api/proof?adapter=${adapter}`),
   demoDoubleTap: () =>
     fetchJson<FaultDemoResponse>("/api/proof/demo/double-tap", {
       method: "POST",

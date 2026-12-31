@@ -34,13 +34,3 @@ export function formatTimestamp(iso: string): string {
     second: "2-digit",
   });
 }
-
-export function formatPercent(rate: number | null): string {
-  if (rate === null || Number.isNaN(rate)) return "—";
-  return `${(rate * 100).toFixed(1)}%`;
-}
-
-export function formatSeconds(secs: number | null): string {
-  if (secs === null || Number.isNaN(secs)) return "—";
-  return `${secs.toFixed(1)}s`;
-}

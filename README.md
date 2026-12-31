@@ -45,7 +45,7 @@ flowchart LR
 
 ## Rules
 
-See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write gate (`app/guard.py`), write-ahead locking before any external call, no silent fallback in live mode, and no fake cancels (Swiggy Dineout Help: `080-67466729`).
+See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write gate (`app/guard.py`), write-ahead locking before any external call, per-user `/api/ledger` isolation + HTTPS `secure=True` session cookies in live mode, no silent fallback, and no fake cancels (Swiggy Dineout Help: `080-67466729`).
 
 ## Status
 
@@ -56,7 +56,7 @@ See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write 
 | Phase 3 — Settler loop, Next.js UI (`/`, `/book`, `/ledger`), inline demo | Done |
 | Phase 4 — Paid UPI chain (`T5–T7`, extended `T9`) | Done |
 | Phase 5 — Built-in Gemini chat | Deferred to v2 |
-| Phase 6 — Live Swiggy swap (`28/28` tests green; blocked on upstream `403 AmazonS3`) | In progress |
+| Phase 6 — Live Swiggy swap (`29/29` tests green; blocked on upstream `403 AmazonS3`) | In progress |
 
 ## Run it
 
@@ -96,7 +96,7 @@ cd web
 npm run build
 ```
 
-Covers **28 tests** (`T1–T9`, Settler backoff, OAuth JSON refresh, and Dineout normalization).
+Covers **29 tests** (`T1–T9`, Settler backoff, OAuth JSON refresh, Dineout normalization, and ledger user isolation + HTTPS cookie).
 
 ## Docs
 

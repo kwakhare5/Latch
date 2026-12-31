@@ -106,7 +106,7 @@ def get_or_register_client_id(settings: Settings) -> str:
                 return row[0]
 
     payload = {
-        "client_name": "Latch Local",
+        "client_name": "Latch",
         "redirect_uris": [settings.swiggy_redirect_uri],
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],

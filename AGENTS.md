@@ -7,7 +7,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - Out of scope (v1): built-in Gemini chat (v2), Swiggy Scenes (v2), external MCP server exposure, cancel/reschedule/refunds, Redis/Celery/microservices.
 
 ## Stack and commands
-- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`), Postgres 16 (Docker Compose locally, Neon in prod), Next.js (App Router + Tailwind + Literata + Inter) in `web/`.
+- Stack: Python 3.12 (`FastAPI`, `FastMCP`, `psycopg` v3, `cryptography`), Postgres 16 (local container on `5433`, Neon in prod), Next.js (App Router + Tailwind + Literata + Inter) in `web/`.
 - Install: `pip install -r requirements.txt` and `cd web; npm install`
 - Dev server: `uvicorn app.main:app --reload --port 8000` (backend port `8000`) and `cd web; npm run dev` (frontend port `3000`)
 - Test: `pytest`
@@ -29,7 +29,7 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 - **Migrations:** Plain SQL in `schema.sql` (`psycopg` v3); no ORM/Alembic.
 
 ## Verification
-- Automated checks: `pytest` (covers T1–T9 on local Postgres + stub adapter).
+- Automated checks: `pytest` (29 tests: T1–T9, Settler, OAuth refresh, Dineout normalization, ledger user isolation + HTTPS cookie on local Postgres + stub adapter) and `python scripts/benchmark.py --cleanup`.
 - Exercise changed behavior directly and report exact commands and output.
 
 ## Project stops
@@ -40,7 +40,8 @@ Global rules: follow `C:\Users\kwakh\.agents\AGENTS.md` first. This file adds pr
 ## Folder map and doc map
 - `app/`: FastAPI backend (`main.py`, `api/`, `auth.py`, `db.py`, `guard.py`, `settler.py`, `adapters/`)
 - `web/`: Next.js frontend (`app/`, `components/`, `lib/`)
-- `tests/`: Proof tests T1–T9 + unit tests (`test_guard_proof.py`, `test_paid_upi_proof.py`, `test_settler_and_web.py`, `test_oauth_refresh.py`, `test_dineout_adapter.py`)
+- `tests/`: Proof tests T1–T9 + unit/security tests (`test_guard_proof.py`, `test_paid_upi_proof.py`, `test_settler_and_web.py`, `test_oauth_refresh.py`, `test_dineout_adapter.py`)
+- `scripts/`: Deterministic Stub Mode benchmark suite (`benchmark.py`)
 - `docs/adr/`: Architectural Decision Records (`0001`, `0002`, `0003`)
 - `.scratch/phase-6-live-swiggy/`: Active feature spec and ticket tracker
 - Docs present: `README.md`, `PRD.md`, `ARCHITECTURE.md`, `DESIGN.md`, `GLOSSARY.md`, `TASKS.md`, `JOURNAL.md`, `docs/adr/`

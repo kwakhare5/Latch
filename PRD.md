@@ -2,7 +2,7 @@
 
 > **One-liner:** MCP servers let AI agents double-book and lose the receipt. **Latch** puts exactly-once execution and a permanent booking history in front of Swiggy Dineout—proven against real bookings, timeouts, and crashes.
 
-Status: Final draft for build.  
+Status: v1 built and deployed in sandbox mode (`ADAPTER_MODE=stub`); live Swiggy access pending (`403 AmazonS3`).  
 Scope: **v1** = Latch core + Swiggy Dineout (free + paid UPI, manual booking only). **v2** = Built-in Gemini chat + Swiggy Scenes adapter (events & shows).
 
 ---
@@ -32,7 +32,7 @@ Latch is designed to be **tool-agnostic**: the guard and ledger work for any uns
                            ├──► Latch Guard & Ledger (FastAPI + FastMCP) ──► Postgres (`actions`)
   [ AI Chat Box (v2)   ] ──┘                 │
                                              ├──► Real: mcp.swiggy.com/dineout (OAuth 2.1 + PKCE)
-                                             └──► Test: Local Stub MCP (counts calls & faults)
+                                             └──► Test: In-process StubAdapter (counts calls & faults)
 ```
 
 - **Both** manual buttons and the AI chat box call the **exact same Latch Python guard functions**. Zero duplicated booking logic.
@@ -60,13 +60,13 @@ Checked directly against `mcp.swiggy.com`:
 Next.js App Router UI in `web/` talking to the FastAPI JSON API.
 
 ### View 1 — Book (Manual)
-- **Manual mode:** pick city/area, party size, date/time → search restaurants (`search_restaurants_dineout`) → inspect details/slots (`get_restaurant_details`, `get_available_slots`) → click **Book Table** (free or paid UPI).
+- **Manual mode:** pick city/area, party size, date/time → search restaurants (`search_restaurants_dineout`) → inspect details/slots (`get_restaurant_details`, `get_available_slots`) → click **Book free table** (paid slots locked in UI until live testing).
 - *(Chat mode via Gemini is deferred to v2.)*
 - Shows clear plain-English states: `Starting`, `Booked`, `Awaiting payment`, `Checking`, `Failed`, and `Needs you`.
 
 ### View 2 — Booking History (Ledger)
 - Table of every row in Postgres: venue/summary, `status`, `idempotency_key`, `vendor_order_id`, amount (if paid), timestamps, and plain failure reason.
-- **Check Status** button on any `unknown` row (calls `get_booking_status(orderId)` only—never `book_table`).
+- **Check status** button on any `unknown` row (calls `get_booking_status(orderId)` only—never `book_table`). In live mode, routes require login and scope rows strictly to `session.user_id`.
 - Opening this page makes **zero** Swiggy calls.
 
 ### View 3 — Inline Proof & Demo (`/#demo`)
@@ -155,7 +155,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ---
 
-## 10. Proof tests (runnable on the local stub)
+## 10. Proof tests (runnable on the in-process `StubAdapter`)
 
 - **T1 — Double-tap:** 2 concurrent requests, same intent → 1 row, **1** `book_table` call.
 - **T2 — Timeout (no `orderId`):** → `unknown`, `needs_human = true`, **0** retries, no green tick.

@@ -131,7 +131,7 @@ async def tick_once(
                     status="unknown",
                     needs_human=True,
                     failure_reason=(
-                        f"Rate limited {err_count} times; check manually in app"
+                        f"Rate limited {err_count} times; check the Swiggy app."
                     ),
                 )
                 state.clear(candidate.id)

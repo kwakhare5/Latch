@@ -44,3 +44,7 @@ Chronological record of meaningful engineering changes and verification evidence
   - Fault mix (100 Intents): `60` confirmed (incl. `20` settled), `33` unknown (`33` `needs_human`), `7` failed, `0` blind retries, settle p50 `22.5 ms` / p95 `23.96 ms`.
   - Paid UPI gate (25 Intents): `25/25` held *Awaiting payment*, `0` premature confirms, `12/12` confirmed after payment.
 - **T9 check:** `python -m pytest tests/test_guard_proof.py -k test_t9 -v` → `1 passed in 0.13s`.
+
+## 2026-12-31 — Security locks, sandbox framing, and repo cleanup
+- **Change:** Locked `GET /api/ledger` and `POST /api/ledger/{id}/check` to `session.user_id` (requiring login in `dineout` mode), enabled `secure=True` on `latch_session` for HTTPS redirect URIs (`8973cd5`), added sticky **Sandbox mode** notice bar, centered navbar tabs, and full-width taller footer (`2b069ca`–`340ebc2`). Cleaned unused frontend exports/CSS, removed duplicate `web/public/logo.svg` and empty `.worktrees/`, fixed `api_demo_double_tap` to return `action`, fixed `.gitignore`, and aligned all project docs.
+- **Proof:** Verified `test_ledger_user_isolation_and_https_cookie` + full suite (`29 passed`, preserving all earlier `9`/`13`/`28` log entries above) and `cd web; npm run build` clean.
