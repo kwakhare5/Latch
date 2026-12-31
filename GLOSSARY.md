@@ -45,7 +45,7 @@ A provider-specific translator (such as Swiggy Dineout, Swiggy Scenes, or the lo
 _Avoid_: Integration, plugin, connector
 
 **Stub Mode**:
-Running Latch against the local, fault-injecting test **Adapter** as a fixed demo user with zero external calls, zero login wall, and zero risk of real bookings.
+Running Latch against the local, fault-injecting test **Adapter** as a fixed demo user with zero external calls, zero login wall, and zero risk of real bookings. Shown to users in the UI as **Sandbox mode**.
 _Avoid_: Mock mode, dry-run, fake backend
 
 **Live Mode**:

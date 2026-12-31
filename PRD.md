@@ -104,7 +104,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## 6. Exactly-once rules
 
-1. **Single gate:** No code outside `guard.py` may call adapter write methods (`place_booking` / `start_cart`), and raw Swiggy tool strings (`"book_table"` / `"create_cart"`) live only in `app/adapters/dineout.py` (enforced by an automated grep test).
+1. **Single gate:** No code outside `app/guard.py` may call adapter write methods (`.place_booking` / `.start_cart` / `.finalize_order`), and raw Swiggy tool strings (`"book_table"` / `"create_cart"` / `"confirm_order"`) live only in `app/adapters/dineout.py` (enforced by an automated grep test).
 2. **Write before call:** Commit the `pending` row in Postgres *before* sending the HTTP/MCP call.
 3. **Unique key lock:** Duplicate `idempotency_key` (or duplicate active intent in `pending`/`unknown`/`confirmed`) returns the existing row's state instead of calling Swiggy. A fresh `idempotency_key` is allowed only after a proven `failed` row.
 4. **Atomic claim & boot recovery:** Transition to in-flight with `UPDATE actions SET ... WHERE id = $1 AND status = 'pending'`. Zero rows updated = stop. On server startup, immediately move every leftover `pending` row to `unknown` (single-process rule).
@@ -117,7 +117,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## 7. Settling `unknown` rows
 
-- Runs as a tiny **in-process background loop** inside FastAPI (no Redis/Celery) plus the manual **Check Status** button in the Ledger.
+- Runs as a tiny **in-process background loop** inside FastAPI (no Redis/Celery, currently started in `stub` mode only) plus the manual **Check status** button in Bookings (`/ledger`).
 - **Only** polls rows that have a `vendor_order_id`.
 - Backoff schedule: `10s → 30s → 1m → 2m` (max **7 checks**, max ~10 minutes, never faster than 1 check per 10 seconds per row).
 - On error/rate limit (`429` / `-32000`): honor `Retry-After` and back off. After 3 failed checks, set `needs_human = true`.
@@ -147,7 +147,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 ## 9. Auth, security, and limits
 
 - **OAuth 2.1 + PKCE (S256)** user login.
-- Access & refresh tokens stored **server-side only**, encrypted per `user_id`—never in URLs, browser storage, or logs.
+- Access & refresh tokens stored **server-side only**, encrypted per `user_id`—never in URLs, browser storage, or logs. Session cookies set `secure=True` whenever `SWIGGY_REDIRECT_URI` uses `https://`, and live `/api/ledger` endpoints require login scoped strictly to `session.user_id`.
 - Latch v1 is a web app with manual booking only (built-in Gemini chat and external MCP server exposure are deferred to v2).
 - On `401`: refresh once via `POST /auth/token`. If refresh fails, prompt login again. **Never** retry a booking call after a `401`.
 - Rate-limit safety: honor HTTP `429` `Retry-After`, no background slot polling, opening Ledger makes zero Swiggy calls.
@@ -165,7 +165,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 - **T6 — Abandoned payment:** becomes `failed` only when status agrees nothing was booked; otherwise stays `unknown`.
 - **T7 — Cancelled upstream:** `confirmed` row becomes `failed` on later status check showing cancelled.
 - **T8 — Crash mid-flight:** kill process between DB write and Swiggy call → restarts as `unknown`, **0** auto-retries.
-- **T9 — Grep gate:** fails CI/check if `.place_booking` / `.start_cart` is called outside `app/guard.py`, or raw `"book_table"` / `"create_cart"` appears outside `app/adapters/dineout.py`.
+- **T9 — Grep gate:** fails CI/check if `.place_booking` / `.start_cart` / `.finalize_order` is called outside `app/guard.py`, or raw `"book_table"` / `"create_cart"` / `"confirm_order"` appears outside `app/adapters/dineout.py`.
 
 ---
 

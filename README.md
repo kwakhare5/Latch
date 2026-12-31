@@ -31,6 +31,8 @@
 - **Never retry blindly:** Timeouts and restarts recover as **Checking** and verify via read-only status checks.
 - **Permanent Bookings history:** Saved in the database so loading `/ledger` makes zero Swiggy calls.
 - **Free + paid UPI ready:** Holds paid deals at **Awaiting payment** and confirms only after UPI reports success.
+- **Live-mode security:** `/api/ledger` requires login and isolates rows by `user_id`; session cookies set `secure=True` on HTTPS.
+- **Sandbox notice:** Top bar clearly notes sandbox mode while Swiggy production access is pending.
 
 ## Architecture
 
@@ -56,13 +58,14 @@ See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write 
 | Phase 3 — Settler loop, Next.js UI (`/`, `/book`, `/ledger`), inline demo | Done |
 | Phase 4 — Paid UPI chain (`T5–T7`, extended `T9`) | Done |
 | Phase 5 — Built-in Gemini chat | Deferred to v2 |
-| Phase 6 — Live Swiggy swap (`29/29` tests green; blocked on upstream `403 AmazonS3`) | In progress |
+| Phase 6 — Live Swiggy code, benchmarks, security locks (`29/29` tests green; live calls blocked on upstream `403 AmazonS3`) | In progress |
 
 ## Run it
 
 ```powershell
 # Backend
 pip install -r requirements.txt
+# Start existing local Postgres (first time: docker run -d --name latch-postgres -e POSTGRES_USER=latch -e POSTGRES_PASSWORD=latch -e POSTGRES_DB=latch -p 5433:5432 postgres:16)
 docker start latch-postgres
 uvicorn app.main:app --reload --port 8000
 
@@ -100,4 +103,4 @@ Covers **29 tests** (`T1–T9`, Settler backoff, OAuth JSON refresh, Dineout nor
 
 ## Docs
 
-[PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DESIGN.md](DESIGN.md) · [GLOSSARY.md](GLOSSARY.md) · [TASKS.md](TASKS.md) · `docs/adr/`
+[PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DESIGN.md](DESIGN.md) · [GLOSSARY.md](GLOSSARY.md) · [TASKS.md](TASKS.md) · [JOURNAL.md](JOURNAL.md) · `docs/adr/`
