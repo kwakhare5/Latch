@@ -318,3 +318,70 @@ def test_three_views_booking_manual_check_and_demos():
                 after_ids = {r[0] for r in cur.fetchall()}
         created_ids = list(after_ids - before_ids)
         _cleanup_ids(created_ids)
+
+
+def test_ledger_user_isolation_and_https_cookie(monkeypatch) -> None:
+    """Verify ledger requires auth in dineout mode, blocks cross-user checks, and sets Secure on HTTPS."""
+    import app.api.auth as auth_api
+    import app.api.ledger as ledger_api
+    from app.api.deps import AdapterContext
+    from app.config import Settings
+
+    # Create one action owned by a different user.
+    other_action, _ = insert_pending_action(
+        DATABASE_URL,
+        user_id="other_user_isolation",
+        adapter="stub",
+        tool_name="place_booking",
+        request_fingerprint=f"fp-iso-{uuid4().hex[:8]}",
+        idempotency_key=f"idemp-iso-{uuid4().hex[:8]}",
+    )
+    update_action_outcome(
+        DATABASE_URL,
+        other_action.id,
+        status="unknown",
+        vendor_order_id="stub-ord-other",
+    )
+    try:
+        # 1. Stub mode hides another user's action from demo_user.
+        with TestClient(app) as client:
+            r_list = client.get("/api/ledger")
+            assert r_list.status_code == 200
+            ids = {a["id"] for a in r_list.json()["actions"]}
+            assert str(other_action.id) not in ids
+
+            r_check = client.post(f"/api/ledger/{other_action.id}/check")
+            assert r_check.status_code == 404
+
+        # 2. Live (dineout) mode requires sign-in on both ledger endpoints.
+        https_settings = Settings(
+            database_url=DATABASE_URL,
+            adapter_mode="dineout",
+            token_encryption_key="x" * 44,
+            swiggy_redirect_uri="https://latch-backend-0xwe.onrender.com/auth/callback",
+        )
+        monkeypatch.setattr(ledger_api, "settings", https_settings)
+        monkeypatch.setattr(
+            ledger_api,
+            "current_user_and_adapter",
+            lambda req: AdapterContext(user_id="guest", adapter=None, is_authenticated=False),
+        )
+        with TestClient(app) as client:
+            assert client.get("/api/ledger").status_code == 401
+            assert client.post(f"/api/ledger/{other_action.id}/check").status_code == 401
+
+        # 3. HTTPS redirect URI sets Secure flag on session cookie.
+        class _FakeSession:
+            session_id = "sess-https-test"
+
+        monkeypatch.setattr(auth_api, "settings", https_settings)
+        monkeypatch.setattr(auth_api, "complete_login", lambda s, code, state: _FakeSession())
+        with TestClient(app) as client:
+            cb = client.get("/auth/callback?code=abc&state=xyz", follow_redirects=False)
+            assert cb.status_code == 302
+            set_cookie = cb.headers.get("set-cookie", "").lower()
+            assert "latch_session=sess-https-test" in set_cookie
+            assert "httponly" in set_cookie
+            assert "secure" in set_cookie
+    finally:
+        _cleanup_ids([str(other_action.id)])

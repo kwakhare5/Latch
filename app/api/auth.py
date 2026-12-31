@@ -23,11 +23,13 @@ def auth_callback(code: str = Query(...), state: str = Query(...)):
     except AuthError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     response = RedirectResponse(url="/book", status_code=302)
+    secure_cookie = settings.swiggy_redirect_uri.startswith("https://")
     response.set_cookie(
         key=SESSION_COOKIE,
         value=session.session_id,
         httponly=True,
         samesite="lax",
+        secure=secure_cookie,
     )
     return response
 
@@ -36,5 +38,8 @@ def auth_callback(code: str = Query(...), state: str = Query(...)):
 def auth_logout(request: Request):
     delete_session(settings, request.cookies.get(SESSION_COOKIE))
     response = RedirectResponse(url="/book", status_code=302)
-    response.delete_cookie(SESSION_COOKIE)
+    response.delete_cookie(
+        SESSION_COOKIE,
+        secure=settings.swiggy_redirect_uri.startswith("https://"),
+    )
     return response

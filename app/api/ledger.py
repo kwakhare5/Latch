@@ -3,9 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from app.adapters.dineout import DineoutAdapter
-from app.api.deps import SESSION_COOKIE, serialize_action, settings
-from app.auth import get_session
+from app.api.deps import current_user_and_adapter, serialize_action, settings
 from app.db import get_action, list_actions
 from app.guard import check_action_status
 from app.settler import DEFAULT_MAX_CHECKS
@@ -14,8 +12,16 @@ router = APIRouter()
 
 
 @router.get("/api/ledger")
-def api_ledger() -> JSONResponse:
-    actions = list_actions(settings.database_url, limit=100)
+def api_ledger(request: Request) -> JSONResponse:
+    ctx = current_user_and_adapter(request)
+    if settings.adapter_mode == "dineout" and not ctx.is_authenticated:
+        return JSONResponse({"error": "Please sign in with Swiggy first."}, status_code=401)
+    actions = list_actions(
+        settings.database_url,
+        adapter=settings.adapter_mode,
+        user_id=ctx.user_id,
+        limit=100,
+    )
     return JSONResponse(
         {
             "adapter_mode": settings.adapter_mode,
@@ -26,8 +32,11 @@ def api_ledger() -> JSONResponse:
 
 @router.post("/api/ledger/{action_id}/check")
 async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
+    ctx = current_user_and_adapter(request)
+    if settings.adapter_mode == "dineout" and not ctx.is_authenticated:
+        return JSONResponse({"error": "Please sign in with Swiggy first."}, status_code=401)
     action = get_action(settings.database_url, action_id)
-    if action is None:
+    if action is None or action.user_id != ctx.user_id:
         return JSONResponse({"error": "Booking not found."}, status_code=404)
     if not action.vendor_order_id:
         return JSONResponse(
@@ -42,15 +51,12 @@ async def api_ledger_check(request: Request, action_id: UUID) -> JSONResponse:
     if action.adapter == "stub":
         adapter = request.app.state.stub_adapter
     elif action.adapter == "dineout":
-        if settings.adapter_mode != "dineout":
+        if settings.adapter_mode != "dineout" or ctx.adapter is None:
             return JSONResponse(
                 {"error": "Connect Swiggy to check live bookings."},
                 status_code=400,
             )
-        session = get_session(settings, request.cookies.get(SESSION_COOKIE))
-        if not session:
-            return JSONResponse({"error": "Please sign in with Swiggy first."}, status_code=401)
-        adapter = DineoutAdapter(settings, session.access_token)
+        adapter = ctx.adapter
     else:
         return JSONResponse(
             {"error": "Unsupported booking source."},

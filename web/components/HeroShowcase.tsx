@@ -221,7 +221,7 @@ export function HeroShowcase() {
       </div>
 
       <p className="mt-4 text-center text-[12px] text-ink-subtle">
-        Runs in demo mode. No real money or Swiggy login.
+        Runs safely in sandbox mode. No real money or Swiggy login.
       </p>
     </div>
   );

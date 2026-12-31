@@ -127,7 +127,8 @@ export default function BookPage() {
         <div className="max-w-[640px]">
           <h1 className="text-heading">Book a table.</h1>
           <p className="text-deck mt-3">
-            Free tables only. Protected from double booking.
+            Free tables only, protected from double booking. Running in sandbox
+            mode while Swiggy production access is pending.
           </p>
         </div>
 

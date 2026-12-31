@@ -30,6 +30,10 @@ export default function HomePage() {
       <main className="flex flex-col gap-20 pb-20 lg:gap-24 lg:pb-24">
         {/* 1. Hero + Live Demo */}
         <section className="container-content pt-10 text-center lg:pt-14">
+          <p className="mb-4 text-[13px] font-medium text-ink-muted">
+            Built on Swiggy Dineout MCP &middot; Running in sandbox mode pending
+            Swiggy production access
+          </p>
           <h1 className="text-display mx-auto max-w-[680px]">
             Safe bookings for Swiggy MCP.
           </h1>
@@ -81,9 +85,10 @@ export default function HomePage() {
 
         {/* 4. Simple Bottom CTA */}
         <section className="container-content text-center">
-          <h2 className="text-heading">Try a real booking.</h2>
-          <p className="text-deck mx-auto mt-3 max-w-[420px]">
-            Sign in with Swiggy to search venues and book free tables.
+          <h2 className="text-heading">Try the booking flow.</h2>
+          <p className="text-deck mx-auto mt-3 max-w-[460px]">
+            Explore search, safe retries, and saved bookings. Live Swiggy
+            bookings turn on once partner access is approved.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link href="/book" className="btn-primary">

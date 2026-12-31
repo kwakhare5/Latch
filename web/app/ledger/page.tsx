@@ -71,8 +71,8 @@ export default function LedgerPage() {
           <div className="max-w-[640px]">
             <h1 className="text-heading">Bookings.</h1>
             <p className="text-deck mt-3">
-              Every booking attempt saved permanently. Loading this page makes
-              zero Swiggy calls.
+              Every booking attempt saved permanently. Zero Swiggy calls on
+              load. Showing sandbox records pending live access.
             </p>
           </div>
           <Link href="/#demo" className="btn-secondary">
