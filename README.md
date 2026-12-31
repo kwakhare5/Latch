@@ -29,10 +29,8 @@
 - **Lock before calling:** Saves every booking attempt before sending the request.
 - **Block double-taps:** One table intent allows at most one booking call, even on concurrent clicks.
 - **Never retry blindly:** Timeouts and restarts recover as **Checking** and verify via read-only status checks.
-- **Permanent Bookings history:** Saved in the database so loading `/ledger` makes zero Swiggy calls.
-- **Free + paid UPI ready:** Holds paid deals at **Awaiting payment** and confirms only after UPI reports success.
-- **Live-mode security:** `/api/ledger` requires login and isolates rows by `user_id`; session cookies set `secure=True` on HTTPS.
-- **Sandbox notice:** Top bar clearly notes sandbox mode while Swiggy production access is pending.
+- **Permanent Bookings history:** Saved in PostgreSQL so loading `/ledger` makes zero Swiggy calls.
+- **Free + paid UPI ready:** Backend holds paid deals at **Awaiting payment** until UPI succeeds; paid slots are disabled in `/book` until live access clears.
 
 ## Architecture
 
@@ -45,27 +43,23 @@ flowchart LR
     API --> SW[Swiggy Dineout MCP<br/>OAuth 2.1 + PKCE]
 ```
 
-## Rules
+Running in sandbox mode (`ADAPTER_MODE=stub`); live Swiggy MCP calls remain blocked upstream (`403 AmazonS3`) pending partner access.
 
-See [AGENTS.md](AGENTS.md) for full project rules. Key invariants: single write gate (`app/guard.py`), write-ahead locking before any external call, per-user `/api/ledger` isolation + HTTPS `secure=True` session cookies in live mode, no silent fallback, and no fake cancels (Swiggy Dineout Help: `080-67466729`).
+## Benchmarks (Stub Mode)
 
-## Status
+Measured with `python scripts/benchmark.py --cleanup` on local Postgres 16 + `StubAdapter` (commit `e7963a0`, `run_id=bff36e54`). Live Swiggy latency is not yet measured.
 
-| Area | State |
+| Workload | Result |
 |---|---|
-| Phase 1 — Foundation, schema, and OAuth 2.1 + PKCE | Done |
-| Phase 2 — Adapter contract, stub mode, ledger DB, guard (`T1–T4, T8, T9`) | Done |
-| Phase 3 — Settler loop, Next.js UI (`/`, `/book`, `/ledger`), inline demo | Done |
-| Phase 4 — Paid UPI chain (`T5–T7`, extended `T9`) | Done |
-| Phase 5 — Built-in Gemini chat | Deferred to v2 |
-| Phase 6 — Live Swiggy code, benchmarks, security locks (`29/29` tests green; live calls blocked on upstream `403 AmazonS3`) | In progress |
+| Concurrency storm (50 parallel, same Intent) | `1` call, `49` blocked, `0` double-bookings, p50 `12.26 ms`, p95 `13.51 ms` |
+| Fault mix (100 Intents) | `60` confirmed (`20` settled), `33` unknown (`needs_human`), `7` failed, `0` blind retries, settle p50 `22.5 ms` |
+| Paid UPI gate (25 Intents) | `25/25` held Awaiting payment, `0` premature confirms, `12/12` confirmed after payment |
 
 ## Run it
 
 ```powershell
 # Backend
 pip install -r requirements.txt
-# Start existing local Postgres (first time: docker run -d --name latch-postgres -e POSTGRES_USER=latch -e POSTGRES_PASSWORD=latch -e POSTGRES_DB=latch -p 5433:5432 postgres:16)
 docker start latch-postgres
 uvicorn app.main:app --reload --port 8000
 
@@ -79,16 +73,6 @@ npm run dev
 
 Required env vars (names only; see [.env.example](.env.example)):
 `DATABASE_URL`, `TOKEN_ENCRYPTION_KEY`, `SWIGGY_REDIRECT_URI`, `ADAPTER_MODE` (`stub` | `dineout`), `ALLOWED_ORIGINS`.
-
-## Benchmarks (Stub Mode)
-
-Measured with `python scripts/benchmark.py --cleanup` on local Postgres 16 + `StubAdapter` (commit `e7963a0`, `run_id=bff36e54`). Live Swiggy latency is not yet measured due to upstream `403`.
-
-| Workload | Result |
-|---|---|
-| Concurrency storm (50 parallel, same Intent) | `1` booking call, `49` duplicates blocked, `0` double-bookings, p50 `12.26 ms`, p95 `13.51 ms` |
-| Fault mix (100 Intents: 40 ok, 20 timeout+id, 15 timeout-no-id, 8 rate-limit, 7 failed, 10 crash) | `60` confirmed (incl. `20` settled), `33` unknown (`33` `needs_human`), `7` failed, `0` blind retries, settle p50 `22.5 ms` / p95 `23.96 ms` |
-| Paid UPI gate (25 Intents) | `25/25` held Awaiting payment, `0` premature confirms, `12/12` confirmed after payment |
 
 ## Tests
 

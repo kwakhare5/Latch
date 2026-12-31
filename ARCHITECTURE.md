@@ -21,14 +21,14 @@ User (Manual Web UI)
         │                        │
         ▼                        ▼
   Postgres 16             Swiggy Dineout MCP
-(Docker / Neon)         (or local Stub adapter)
+(local / Neon)          (in-process StubAdapter)
 ```
 
 ## Subsystems and modules
 | Subsystem | Module / File | Owns | Boundary / Interface |
 |---|---|---|---|
 | Entry | `app/main.py`, `app/api/`, `web/` | FastAPI JSON API routers (`auth`, `booking`, `ledger`, `proof`) + Next.js App Router UI (`demo_user` in `stub` mode) | HTTP (local `8000`/`3000`; prod Render + Vercel) |
-| Entry | `app/auth.py` | Swiggy OAuth 2.1 + PKCE, single refresh on `401`, encrypted session tokens (`dineout` mode only) | `/auth/login`, `/auth/callback`, `user_sessions` |
+| Entry | `app/auth.py` | Swiggy OAuth 2.1 + PKCE, JSON `refresh_access_token` helper (unit-tested, not auto-wired yet), encrypted session tokens (`dineout` mode only) | `/auth/login`, `/auth/callback`, `/auth/logout`, `user_sessions` |
 | Safety | `app/guard.py` | Intent fingerprint, idempotency lock, atomic claim, single gate (`.place_booking` / `.start_cart` / `.finalize_order`), free & paid UPI step order | Python function boundary (enforced by T9 grep test) |
 | Ledger | `app/db.py`, `schema.sql` | Parameterized SQL (`psycopg` v3), `actions` CRUD, boot recovery, SQL proof metrics | Postgres 16 |
 | Recovery | `app/settler.py` | Backoff polling (`10s → 30s → 1m → 2m`, max 7 checks), `429 Retry-After`, `needs_human` flag, manual Check Status | In-process loop (`stub` mode only for now) |
@@ -61,7 +61,7 @@ User (Manual Web UI)
 ### Free booking (₹0)
 1. **Entry:** User requests booking manually.
 2. **Safety (Lock):** Normalize intent, check/insert `pending` row (`payment_state = not_needed`) in **Ledger** *before* network call. Duplicate active intent → return existing row.
-3. **Safety (Gate):** Call `book_table` via **Swiggy Bridge**.
+3. **Safety (Gate):** Call `place_booking` (mapped to `book_table` inside `DineoutAdapter`) via **Swiggy Bridge**.
 4. **Ledger update:** `confirmed` (with `orderId`), `failed` (proven nothing booked), or `unknown` (timeout/crash/5xx/post-`401`).
 5. **Recovery:** **Settler** checks `unknown` rows with `get_booking_status(orderId)` only; missing `orderId` → `needs_human = true`.
 
@@ -70,7 +70,7 @@ User (Manual Web UI)
 2. **Safety (Lock):** Save `pending` row (`payment_state = created`) in **Ledger**.
 3. **Safety (Gate):** `start_cart` (save `cart_key`) → `get_payment_options` (require `UPI`) → `place_booking(paymentMethod="UPI", cartKey=...)` → save `vendor_order_id` + `paasId` (and polling bounds in `last_response`) → mark `status = unknown`, `payment_state = pending`.
 4. **External:** User completes payment in Swiggy's own UPI flow.
-5. **Recovery:** **Settler** polls `check_payment_status(order_id, paas_id)`. On `success`: call `confirm_order(order_id, paas_id)` only if `confirmed=false` (never auto-retry `confirm_order`), then `get_booking_status` → `confirmed` + `paid`. Abandoned/unpaid → call `get_booking_status` and mark `failed` + `abandoned` only if nothing was booked.
+5. **Recovery:** **Settler** polls `check_payment_status(order_id, paas_id)`. On `success`: call `finalize_order(order_id, paas_id)` (mapped to `confirm_order` inside `DineoutAdapter`) only if `confirmed=false` (never auto-retry `finalize_order`), then `get_booking_status` → `confirmed` + `paid`. Abandoned/unpaid → call `get_booking_status` and mark `failed` + `abandoned` only if nothing was booked.
 
 ## Decisions
 - Architectural decisions live in `docs/adr/NNNN-slug.md` (`0001-postgres-write-ahead-guard.md`, `0002-partial-unique-active-intent.md`, `0003-adapter-contract-and-swap.md`).

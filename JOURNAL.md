@@ -47,4 +47,4 @@ Chronological record of meaningful engineering changes and verification evidence
 
 ## 2026-12-31 — Security locks, sandbox framing, and repo cleanup
 - **Change:** Locked `GET /api/ledger` and `POST /api/ledger/{id}/check` to `session.user_id` (requiring login in `dineout` mode), enabled `secure=True` on `latch_session` for HTTPS redirect URIs (`8973cd5`), added sticky **Sandbox mode** notice bar, centered navbar tabs, and full-width taller footer (`2b069ca`–`340ebc2`). Cleaned unused frontend exports/CSS, removed duplicate `web/public/logo.svg` and empty `.worktrees/`, fixed `api_demo_double_tap` to return `action`, fixed `.gitignore`, and aligned all project docs.
-- **Proof:** Verified `test_ledger_user_isolation_and_https_cookie` + full suite (`29 passed`, preserving all earlier `9`/`13`/`28` log entries above) and `cd web; npm run build` clean.
+- **Proof:** Verified `test_ledger_user_isolation_and_https_cookie` + full suite (`29 passed in 4.41s`, preserving all earlier `9`/`13`/`28` log entries above) and `cd web; npm run build` (`Compiled successfully in 726ms`), pushed at `cacba2b`.

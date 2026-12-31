@@ -50,7 +50,7 @@ Checked directly against `mcp.swiggy.com`:
 - **No server-side dedupe:** Swiggy docs explicitly warn not to retry `book_table` after a timeout or unclear error.
 - **Status check requires `orderId`:** `get_booking_status(orderId)` returns `confirmed`, `cancelled`, or `completed`.
 - **Rate limits:** Swiggy sets no `X-RateLimit-*` headers. Their gateway returns HTTP `429` with `Retry-After` (surfaces as MCP JSON-RPC error `-32000`). Back off using `Retry-After`.
-- **Tokens:** Strictly user-delegated OAuth 2.1 + PKCE (no app-wide bot token). Access tokens are short-lived signed JWTs; refresh via `POST /auth/token` on `401`. Never retry a booking call after a `401`.
+- **Tokens:** Strictly user-delegated OAuth 2.1 + PKCE (no app-wide bot token). Access tokens are short-lived signed JWTs; `refresh_access_token()` (calling Swiggy's `POST {swiggy_auth_base}/token`) is implemented and unit-tested, though not yet auto-wired on `401`. Never retry a booking call after a `401`.
 - **Cancellations:** Not supported via MCP; users cancel in the Swiggy app or call `080-67466729`.
 
 ---
@@ -78,7 +78,7 @@ Next.js App Router UI in `web/` talking to the FastAPI JSON API.
   - Booking calls per confirmed booking (target: **1.0**)
   - Duplicate taps / retries blocked
   - `unknown` rate and median settle time
-  - Failures by tool and error code
+  - Failures by tool (`failures_by_tool`)
 
 ---
 
@@ -149,7 +149,7 @@ One permanent record per booking attempt (see [ARCHITECTURE.md](ARCHITECTURE.md)
 - **OAuth 2.1 + PKCE (S256)** user login.
 - Access & refresh tokens stored **server-side only**, encrypted per `user_id`—never in URLs, browser storage, or logs. Session cookies set `secure=True` whenever `SWIGGY_REDIRECT_URI` uses `https://`, and live `/api/ledger` endpoints require login scoped strictly to `session.user_id`.
 - Latch v1 is a web app with manual booking only (built-in Gemini chat and external MCP server exposure are deferred to v2).
-- On `401`: refresh once via `POST /auth/token`. If refresh fails, prompt login again. **Never** retry a booking call after a `401`.
+- On `401`: `refresh_access_token()` exists for Swiggy's `POST {swiggy_auth_base}/token` endpoint (not yet auto-wired in `app/`); currently `401` maps to `Unknown` on writes and prompts login again on reads. **Never** retry a booking call after a `401`.
 - Rate-limit safety: honor HTTP `429` `Retry-After`, no background slot polling, opening Ledger makes zero Swiggy calls.
 - Never show raw stack traces, tokens, or other users' order IDs. Never show a green tick without `confirmed`.
 

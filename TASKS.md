@@ -40,7 +40,7 @@ Work top-to-bottom: finish and verify each task before marking `[x]`.
 ## Phase 4 — Paid UPI Orchestration (Stub Mode)
 **Goal:** Full 6-step Paid UPI chain proven by **T5–T7**.
 
-- [x] **Task 4.1:** Add `start_cart` → `get_payment_options` → `place_booking(UPI)` (save `paasId` in `last_response`) → `check_payment_status(order_id, paas_id)` → `finalize_order(order_id, paas_id)` → `get_booking_status` to `base.py`, `guard.py`, and `stub.py`; wire `POST /api/book` for paid slots and UI *Awaiting payment* label; extend T9 to lock `.finalize_order` and raw `"confirm_order"`, and add proof tests **T5–T7**.
+- [x] **Task 4.1:** Add `start_cart` → `get_payment_options` → `place_booking(UPI)` (save `paasId` in `last_response`) → `check_payment_status(order_id, paas_id)` → `finalize_order(order_id, paas_id)` → `get_booking_status` to `base.py`, `guard.py`, and `stub.py`; wire backend `POST /api/book` for paid slots and UI *Awaiting payment* badge (paid slots remain disabled in `/book` until live access clears); extend T9 to lock `.finalize_order` and raw `"confirm_order"`, and add proof tests **T5–T7**.
   - _Verification:_ `python -m pytest -v` passes **19 passed in 5.00s** (T1–T9 + Settler + Web API) and `cd web; npm run build` passes.
 
 ---
