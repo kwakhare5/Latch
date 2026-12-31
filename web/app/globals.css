@@ -209,17 +209,17 @@ body {
 
 @keyframes notice-marquee {
   0% {
-    transform: translateX(0);
+    transform: translateX(100vw);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translateX(-100%);
   }
 }
 
 .notice-marquee {
-  display: flex;
-  width: max-content;
-  animation: notice-marquee 26s linear infinite;
+  display: inline-flex;
+  white-space: nowrap;
+  animation: notice-marquee 18s linear infinite;
 }
 
 .notice-marquee:hover {
