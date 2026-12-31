@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Literata } from "next/font/google";
+import { SandboxNotice } from "@/components/SandboxNotice";
 import "./globals.css";
 
 const inter = Inter({
@@ -30,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${literata.variable}`}>
       <body className="min-h-screen bg-bg text-ink antialiased">
+        <SandboxNotice />
         {children}
       </body>
     </html>

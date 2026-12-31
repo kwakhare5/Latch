@@ -30,10 +30,6 @@ export default function HomePage() {
       <main className="flex flex-col gap-20 pb-20 lg:gap-24 lg:pb-24">
         {/* 1. Hero + Live Demo */}
         <section className="container-content pt-10 text-center lg:pt-14">
-          <p className="mb-4 text-[13px] font-medium text-ink-muted">
-            Built on Swiggy Dineout MCP &middot; Running in sandbox mode pending
-            Swiggy production access
-          </p>
           <h1 className="text-display mx-auto max-w-[680px]">
             Safe bookings for Swiggy MCP.
           </h1>

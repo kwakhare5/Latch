@@ -2,8 +2,8 @@ import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="container-content pb-12">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[14px] bg-surface-muted px-6 py-5 text-[13px] text-ink-muted">
+    <footer className="w-full border-t border-border-subtle bg-surface-muted">
+      <div className="container-content flex flex-wrap items-center gap-x-5 gap-y-2 py-5 text-[13px] text-ink-muted">
         <span>&copy; 2026 Latch</span>
         <Link href="/" className="transition-colors hover:text-ink-strong">
           Home

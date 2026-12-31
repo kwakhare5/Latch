@@ -6,7 +6,7 @@ import { LatchLogoMark } from "./Icons";
 export function Navbar() {
   return (
     <header className="w-full">
-      <div className="container-content flex items-center justify-between py-6">
+      <div className="container-content grid grid-cols-[auto_1fr_auto] items-center gap-4 py-6">
         <Link
           href="/"
           aria-label="Latch home"
@@ -18,7 +18,10 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-5" aria-label="Primary">
+        <nav
+          className="flex items-center justify-center gap-6"
+          aria-label="Primary"
+        >
           <Link
             href="/ledger"
             className="text-[14px] font-medium text-ink-muted transition-colors hover:text-ink-strong"
@@ -31,10 +34,11 @@ export function Navbar() {
           >
             FAQ
           </Link>
-          <Link href="/book" className="btn-sm">
-            Book a table
-          </Link>
         </nav>
+
+        <Link href="/book" className="btn-sm">
+          Book a table
+        </Link>
       </div>
     </header>
   );
