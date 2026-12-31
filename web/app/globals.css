@@ -206,3 +206,28 @@ body {
 .section-space {
   padding-block: 4rem;
 }
+
+@keyframes notice-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.notice-marquee {
+  display: flex;
+  width: max-content;
+  animation: notice-marquee 26s linear infinite;
+}
+
+.notice-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-marquee {
+    animation: none;
+  }
+}
